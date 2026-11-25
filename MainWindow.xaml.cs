@@ -3,7 +3,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using NAPS2.Images;
@@ -25,6 +29,9 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _scanCts;
     private bool _busy;
     private string? _lastPdf;
+    private readonly DispatcherTimer _bannerTimer = new() { Interval = TimeSpan.FromSeconds(12) };
+    private int _previewIndex = -1;
+    private int _previewVersion;
 
     public MainWindow()
     {
@@ -49,6 +56,211 @@ public partial class MainWindow : Window
         _pages.CollectionChanged += (_, _) => RefreshPageUi();
         ApplySettingsToUi();
         RefreshPageUi();
+
+        // Any tile click updates the SCAN summary and which preset is lit.
+        SettingsPanel.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler((_, _) => OnSettingsChanged()));
+        SettingsPanel.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler((_, _) => OnSettingsChanged()));
+        PresetGrid.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(PresetTile_Toggled));
+        PresetGrid.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(PresetTile_Toggled));
+        _bannerTimer.Tick += (_, _) => HideSavedBanner();
+        PresetCard.SizeChanged += (_, _) => UpdateBodyHeight();
+        SettingsStack.SizeChanged += (_, _) => UpdateBodyHeight();
+        SettingsPanel.PreviewMouseWheel += PassWheelToBody;
+        PageList.PreviewMouseWheel += PassWheelToBody;
+        ActionGrid.SizeChanged += (_, _) => UpdateBodyHeight();
+        OnSettingsChanged();
+    }
+
+    // ---------------------------------------------------------------- big-screen scaling
+
+    /// <summary>How much the whole interface is enlarged to suit the screen.</summary>
+    public double UiScale { get; private set; } = 1.0;
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // Designed for about 1560 × 1180 (everything visible without scrolling);
+        // grow (never shrink) to fill larger screens, up to 135%.
+        double s = Math.Min(ActualWidth / 1560.0, ActualHeight / 1180.0);
+        s = Math.Clamp(s, 1.0, 1.35);
+        if (Math.Abs(s - UiScale) >= 0.01)
+        {
+            UiScale = s;
+            RootScale.ScaleX = RootScale.ScaleY = s;
+        }
+
+        // Presets: one row of six on wide windows, two rows of three on narrower ones.
+        double contentWidth = ActualWidth / UiScale;
+        bool oneRow = contentWidth >= 1300;
+        PresetGrid.Rows = oneRow ? 1 : 0;
+        PresetGrid.Columns = oneRow ? 0 : 3;
+    }
+
+    /// <summary>
+    /// Keeps the work area from being squeezed: if the window is too short to fit everything,
+    /// the body keeps a minimum height and scrolls instead of crushing the pages area.
+    /// </summary>
+    private void BodyScroller_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateBodyHeight();
+
+    private void UpdateBodyHeight()
+    {
+        double presets = PresetCard.ActualHeight + PresetCard.Margin.Bottom;
+        double work = ActionGrid.ActualHeight + ActionGrid.Margin.Top + ActionGrid.Margin.Bottom
+                      + SaveCardMinimum() + 330;           // pages area never smaller than this
+        double settings = SettingsStack.ActualHeight + 10;
+        double needed = presets + Math.Max(work, settings);
+        double margins = Body.Margin.Top + Body.Margin.Bottom;   // Height excludes the margins
+
+        // If everything fits, fill the window exactly (no scrollbar). If not, make the body tall
+        // enough that the settings column shows in full and the whole area scrolls with one scrollbar.
+        double target = Math.Max(BodyScroller.ActualHeight - margins, needed);
+        if (Math.Abs(Body.Height - target) > 1 || double.IsNaN(Body.Height)) Body.Height = target;
+    }
+
+    /// <summary>
+    /// Inner scrolling areas swallow the mouse wheel even when they have nothing to scroll.
+    /// In that case, scroll the whole window instead.
+    /// </summary>
+    private void PassWheelToBody(object sender, MouseWheelEventArgs e)
+    {
+        var inner = sender as ScrollViewer ?? FindChild<ScrollViewer>((DependencyObject)sender);
+        bool innerCanScroll = inner != null &&
+            (e.Delta < 0 ? inner.VerticalOffset < inner.ScrollableHeight : inner.VerticalOffset > 0);
+        if (innerCanScroll || BodyScroller.ScrollableHeight <= 0) return;
+        BodyScroller.ScrollToVerticalOffset(BodyScroller.VerticalOffset - e.Delta);
+        e.Handled = true;
+    }
+
+    private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T t) return t;
+            if (FindChild<T>(child) is T found) return found;
+        }
+        return null;
+    }
+
+    // Height of the Save-to card; it gets taller when its toggles move to their own line.
+    private double SaveCardMinimum() => Grid.GetRow(SaveToggles) == 1 ? 300 : 210;
+
+    private void ArrangeActionButtons(bool stacked)
+    {
+        // Stacked: SCAN across the top, Save PDF and Clear side by side underneath.
+        ActionCol0.Width = new GridLength(stacked ? 1 : 1.6, GridUnitType.Star);
+        ActionCol1.Width = new GridLength(stacked ? 1 : 1.2, GridUnitType.Star);
+        ActionCol2.Width = stacked ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        foreach (var b in new[] { ScanBtn, StopBtn })
+        {
+            Grid.SetRow(b, 0); Grid.SetColumn(b, 0); Grid.SetColumnSpan(b, stacked ? 2 : 1);
+        }
+        Grid.SetRow(SaveBtn, stacked ? 1 : 0); Grid.SetColumn(SaveBtn, stacked ? 0 : 1);
+        Grid.SetRow(ClearBtn, stacked ? 1 : 0); Grid.SetColumn(ClearBtn, stacked ? 1 : 2);
+        SaveBtn.MinHeight = ClearBtn.MinHeight = stacked ? 80 : 104;
+    }
+
+    /// <summary>Moves controls onto their own lines when the work area gets narrow.</summary>
+    private void WorkArea_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = e.NewSize.Width;
+
+        ArrangeActionButtons(stacked: w < 760);
+
+        // Auto-save / Open after: beside the file name when there's room, otherwise underneath it.
+        bool togglesBelow = w < 900;
+        Grid.SetRow(SaveToggles, togglesBelow ? 1 : 0);
+        Grid.SetColumn(SaveToggles, togglesBelow ? 1 : 3);
+        Grid.SetColumnSpan(SaveToggles, togglesBelow ? 3 : 1);
+        SaveToggles.HorizontalAlignment = togglesBelow ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+
+        // "Saved!" banner buttons: beside the message, or underneath it.
+        bool bannerStacked = w < 1050;
+        Grid.SetRow(SavedButtons, bannerStacked ? 1 : 0);
+        Grid.SetColumn(SavedButtons, bannerStacked ? 0 : 2);
+        Grid.SetColumnSpan(SavedButtons, bannerStacked ? 3 : 1);
+        SavedButtons.HorizontalAlignment = bannerStacked ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+        SavedButtons.Margin = new Thickness(0, bannerStacked ? 16 : 0, 0, 0);
+
+        Dispatcher.BeginInvoke(UpdateBodyHeight, DispatcherPriority.Loaded);
+    }
+
+    // ---------------------------------------------------------------- presets & summary
+
+    private static readonly Dictionary<string, ScanProfile> BuiltInPresets = new()
+    {
+        ["Letters"]   = new(TwoSided: true,  ColorMode: "BW",    Dpi: 300, Paper: "Letter", SkipBlank: true,  Deskew: true,  Ocr: true),
+        ["ColorDocs"] = new(TwoSided: true,  ColorMode: "Color", Dpi: 300, Paper: "Letter", SkipBlank: true,  Deskew: true,  Ocr: true),
+        ["Receipts"]  = new(TwoSided: false, ColorMode: "Gray",  Dpi: 300, Paper: "Letter", SkipBlank: true,  Deskew: true,  Ocr: true),
+        ["Legal"]     = new(TwoSided: true,  ColorMode: "BW",    Dpi: 300, Paper: "Legal",  SkipBlank: true,  Deskew: true,  Ocr: true),
+        ["Photos"]    = new(TwoSided: false, ColorMode: "Color", Dpi: 600, Paper: "Letter", SkipBlank: false, Deskew: false, Ocr: false),
+    };
+
+    private ScanProfile? PresetFor(string key) =>
+        key == "Mine" ? _settings.MyPreset : BuiltInPresets.GetValueOrDefault(key);
+
+    private IEnumerable<ToggleButton> PresetTiles => PresetGrid.Children.OfType<ToggleButton>();
+
+    private bool _syncingPresets;
+
+    /// <summary>Runs when a preset tile is toggled by mouse, keyboard or accessibility tools.</summary>
+    private void PresetTile_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingPresets || e.OriginalSource is not ToggleButton tile || tile.Tag is not string key) return;
+        ApplyPreset(tile, key);
+    }
+
+    private void ApplyPreset(ToggleButton tile, string key)
+    {
+        var p = PresetFor(key);
+        if (p == null)
+        {
+            SetStatus("No preset saved yet — pick your settings, then press \"Save mine\".");
+            OnSettingsChanged();
+            return;
+        }
+        ApplyProfile(p);
+        OnSettingsChanged();
+        SetStatus($"Preset \"{tile.Content}\" selected: {p.Summary}");
+    }
+
+    private void SavePreset_Click(object sender, RoutedEventArgs e)
+    {
+        ReadSettingsFromUi();
+        _settings.MyPreset = _settings.CurrentProfile;
+        _settings.Save();
+        OnSettingsChanged();
+        SetStatus($"Saved as My Preset: {_settings.MyPreset.Summary}", success: true);
+    }
+
+    private void ApplyProfile(ScanProfile p)
+    {
+        (p.TwoSided ? TwoSided : OneSided).IsChecked = true;
+        (p.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
+        (p.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
+        (p.Paper == "Legal" ? Legal : Letter).IsChecked = true;
+        SkipBlank.IsChecked = p.SkipBlank;
+        Deskew.IsChecked = p.Deskew;
+        Ocr.IsChecked = p.Ocr;
+    }
+
+    private void OnSettingsChanged()
+    {
+        if (PresetGrid == null) return; // still loading
+        ReadSettingsFromUi();
+        var current = _settings.CurrentProfile;
+        Ui.SetSubtitle(ScanBtn, current.Summary);
+
+        _syncingPresets = true;
+        try
+        {
+            foreach (var tile in PresetTiles)
+            {
+                var p = PresetFor((string)tile.Tag);
+                Ui.SetSubtitle(tile, p?.Short ?? "Not set yet");
+                tile.IsChecked = p != null && p == current;
+            }
+        }
+        finally { _syncingPresets = false; }
     }
 
     // ---------------------------------------------------------------- startup / devices
@@ -130,11 +342,12 @@ public partial class MainWindow : Window
     {
         if (_busy || _pages.Count > 0)
         {
+            string title = _busy ? "Still working…" : "Close without saving?";
             string message = _busy
-                ? "A scan or save is still in progress. Close anyway? Unsaved pages will be lost."
-                : $"You have {_pages.Count} unsaved page(s). Close without saving?";
-            var r = MessageBox.Show(this, message, "ScanDesk", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (r != MessageBoxResult.Yes) { e.Cancel = true; return; }
+                ? "A scan or save is still in progress. If you close now, unsaved pages will be lost."
+                : $"You have {_pages.Count} scanned page(s) that haven't been saved as a PDF yet. If you close now, they'll be lost.";
+            bool close = ConfirmDialog.Ask(this, title, message, "Close anyway", "Keep working", "", "StopGradient");
+            if (!close) { e.Cancel = true; return; }
         }
         _scanCts?.Cancel();
         ReadSettingsFromUi();
@@ -327,6 +540,7 @@ public partial class MainWindow : Window
             ClearPages();
             NameBox.Text = "";
             SetStatus($"Saved {total} page(s) to {path}", success: true);
+            ShowSavedBanner(path, total);
 
             if (_settings.OpenAfterSave) OpenWithShell(path);
         }
@@ -387,6 +601,129 @@ public partial class MainWindow : Window
         if (_lastPdf != null && File.Exists(_lastPdf)) OpenWithShell(_lastPdf);
     }
 
+    private void OpenSavedFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastPdf == null) return;
+        // Open Explorer with the new PDF highlighted.
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_lastPdf}\"") { UseShellExecute = true });
+    }
+
+    // ---------------------------------------------------------------- "Saved!" banner
+
+    private void ShowSavedBanner(string path, int pages)
+    {
+        SavedTitle.Text = pages == 1 ? "Saved! 1 page" : $"Saved! {pages} pages";
+        SavedFile.Text = Path.GetFileName(path);
+        SavedFolder.Text = "in " + Path.GetDirectoryName(path);
+        SavedBanner.BeginAnimation(OpacityProperty, null);
+        SavedBanner.Opacity = 0;
+        SavedBanner.Visibility = Visibility.Visible;
+        SavedBanner.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)));
+        _bannerTimer.Stop();
+        _bannerTimer.Start();
+    }
+
+    private void HideSavedBanner()
+    {
+        _bannerTimer.Stop();
+        if (SavedBanner.Visibility != Visibility.Visible) return;
+        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(400));
+        fade.Completed += (_, _) =>
+        {
+            if (SavedBanner.Opacity < 0.05) SavedBanner.Visibility = Visibility.Collapsed;
+        };
+        SavedBanner.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void DismissSaved_Click(object sender, RoutedEventArgs e) => HideSavedBanner();
+
+    // Keep the banner up while the mouse is on it.
+    private void SavedBanner_MouseEnter(object sender, MouseEventArgs e) => _bannerTimer.Stop();
+    private void SavedBanner_MouseLeave(object sender, MouseEventArgs e) => _bannerTimer.Start();
+
+    // ---------------------------------------------------------------- large preview
+
+    private void ViewPage_Click(object sender, RoutedEventArgs e)
+    {
+        int i = PageList.SelectedItem is PageItem p ? _pages.IndexOf(p) : (_pages.Count > 0 ? 0 : -1);
+        if (i >= 0) ShowPreview(i);
+    }
+
+    private void PageList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(PageList, (DependencyObject)e.OriginalSource) is ListBoxItem item
+            && item.DataContext is PageItem p)
+            ShowPreview(_pages.IndexOf(p));
+    }
+
+    private async void ShowPreview(int index)
+    {
+        if (index < 0 || index >= _pages.Count) return;
+        _previewIndex = index;
+        int version = ++_previewVersion;
+        var page = _pages[index];
+
+        PreviewOverlay.Visibility = Visibility.Visible;
+        PreviewLabel.Text = $"Page {index + 1} of {_pages.Count}";
+        PrevPageBtn.IsEnabled = index > 0;
+        NextPageBtn.IsEnabled = index < _pages.Count - 1;
+        PreviewLoading.Visibility = Visibility.Visible;
+        PreviewImage.Source = null;
+        PageList.SelectedItem = page;
+        Focus();
+
+        try
+        {
+            var image = page.Image; // already includes any rotation
+            var bmp = await Task.Run(() =>
+            {
+                using var full = image.Render();
+                using var fit = full.PerformTransform(new ThumbnailTransform(2400));
+                var b = fit.ToBitmapSource();
+                b.Freeze();
+                return b;
+            });
+            if (version != _previewVersion) return; // user already moved on
+            PreviewImage.Source = bmp;
+        }
+        catch (Exception ex)
+        {
+            if (version == _previewVersion) SetStatus($"Couldn't show that page: {ex.Message}", error: true);
+        }
+        finally
+        {
+            if (version == _previewVersion) PreviewLoading.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ClosePreview()
+    {
+        _previewVersion++;
+        PreviewOverlay.Visibility = Visibility.Collapsed;
+        PreviewImage.Source = null;
+        if (PageList.SelectedItem is PageItem p) PageList.ScrollIntoView(p);
+    }
+
+    private void PreviewPrev_Click(object sender, RoutedEventArgs e) => ShowPreview(_previewIndex - 1);
+    private void PreviewNext_Click(object sender, RoutedEventArgs e) => ShowPreview(_previewIndex + 1);
+    private void PreviewClose_Click(object sender, RoutedEventArgs e) => ClosePreview();
+
+    private void PreviewBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource == PreviewOverlay) ClosePreview();
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (PreviewOverlay.Visibility != Visibility.Visible) return;
+        switch (e.Key)
+        {
+            case Key.Escape: ClosePreview(); e.Handled = true; break;
+            case Key.Left: case Key.PageUp: ShowPreview(_previewIndex - 1); e.Handled = true; break;
+            case Key.Right: case Key.PageDown: ShowPreview(_previewIndex + 1); e.Handled = true; break;
+        }
+    }
+
     private static void OpenWithShell(string path) =>
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 
@@ -436,9 +773,10 @@ public partial class MainWindow : Window
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
         if (_pages.Count == 0) return;
-        var r = MessageBox.Show(this, $"Remove all {_pages.Count} scanned page(s) without saving?", "Start over",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
+        bool clear = ConfirmDialog.Ask(this, "Start over?",
+            $"This removes all {_pages.Count} scanned page(s) without saving them.",
+            "Clear pages", "Keep them", "", "ClearGradient");
+        if (!clear) return;
         ClearPages();
         SetStatus("Cleared. Ready for the next document.");
     }

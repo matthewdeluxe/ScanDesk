@@ -12,17 +12,41 @@ There are two versions:
 | OCR | Tesseract (English) | Apple Vision (detects the language) |
 | Requires | Windows 10 or 11, x64 | macOS 26 Tahoe or later |
 
-Both follow the same flow and have the same options: one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving.
+Both follow the same flow and have the same options: one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving. The Windows version also has one-click quick presets.
 
 # Windows
 
+## Download
+
+Get the latest ready-to-run build from the [Releases page](https://github.com/matthewdeluxe/ScanDesk/releases/latest). Unzip it anywhere and run `ScanDesk.exe`. Nothing else needs to be installed, because .NET and the OCR engine are included.
+
+- Install your scanner's own driver first (for a Canon printer/scanner, Canon's "MF Driver" package).
+- The app isn't code-signed, so the first time you run it Windows may show **"Windows protected your PC"**. Click **More info → Run anyway**.
+- If you downloaded the zip, right-click it, choose **Properties**, tick **Unblock**, then unzip.
+
 ## Features
 
+**Scanning**
+
 - Scans from WIA and TWAIN scanners (32-bit TWAIN drivers are handled through the NAPS2 worker process)
-- Combines multiple pages into one PDF
-- Optional OCR (English) so the PDF is searchable
+- Document feeder, one- or two-sided, in color, grayscale or black & white at 200, 300 or 600 dpi, on Letter or Legal paper
+- Skips blank pages, straightens crooked pages, and adds an OCR (English) text layer so the PDF is searchable
+- Scan again to add more pages to the same PDF; **STOP** cancels a scan in progress
+
+**Easy to use**
+
+- **Quick presets:** one click sets everything: *Letters & Mail*, *Color Documents*, *Receipts*, *Legal Papers*, *Photos*, plus **My Preset** (choose your options and press **Save mine**). The preset that matches the current settings lights up.
+- The **SCAN** button shows exactly what you'll get, for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"*.
+- Big, colorful tiles and buttons throughout
+- **Review pages before saving:** rotate, reorder (Earlier / Later) and delete pages. Double-click a page, or press **View large**, to see it full-size. Use ← / → to page through and Esc to close.
+- After saving, a **"Saved!"** banner shows the file name with **Open PDF** and **Open Folder** buttons (Open Folder highlights the new file in File Explorer)
+- Asks before clearing pages or closing with unsaved pages
+- **Fits any window size:** on large screens the whole interface scales up (to 135%). In smaller windows, presets, buttons and toolbars rearrange onto extra rows instead of being cut off, and the window scrolls if it's too short to show everything. The smallest window size is 1000 × 640.
+
+**Behind the scenes**
+
 - PDFs are written to a temporary file first, so a failed save never leaves a broken PDF behind
-- Remembers the last scanner, save folder and options (`%AppData%\ScanDesk\settings.json`)
+- Remembers the last scanner, save folder, options and My Preset (`%AppData%\ScanDesk\settings.json`)
 - Default save folder: `Documents\Scans`
 - Unhandled errors are logged to `%AppData%\ScanDesk\crash.log`
 
@@ -34,25 +58,28 @@ Both follow the same flow and have the same options: one- or two-sided, color mo
 
 ## Build and run
 
+From the repository root:
+
 ```powershell
-cd ScanDesk
 dotnet run
 ```
 
-Publish a self-contained build:
+Publish a self-contained build (the same thing that's attached to each release):
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained
+dotnet publish -c Release -r win-x64 --self-contained -o publish
 ```
 
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
-| `ScanDesk/MainWindow.xaml(.cs)` | Main window: device list, scanning, page list, saving |
-| `ScanDesk/Support.cs` | UI helpers, device and page models, settings |
-| `ScanDesk/App.xaml` | Shared styles and theme |
-| `ScanDesk/tessdata/` | Tesseract English language data (`eng.traineddata`) |
+| `MainWindow.xaml(.cs)` | Main window: device list, presets, scanning, page list, preview, saving, layout that adapts to the window size |
+| `ConfirmDialog.xaml(.cs)` | Colorful Yes/No prompts (clear pages, close with unsaved pages) |
+| `Support.cs` | UI helpers, device and page models, presets (`ScanProfile`), settings |
+| `App.xaml` | Shared styles and theme: tiles, big buttons, scrollbar |
+| `Assets/` | App icon |
+| `tessdata/` | Tesseract English language data (`eng.traineddata`) |
 
 # macOS
 
