@@ -48,6 +48,10 @@
 
         <DropShadowEffect x:Key="SoftShadow" BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.12" Color="#1E293B"/>
         <DropShadowEffect x:Key="HoverShadow" BlurRadius="22" ShadowDepth="5" Direction="270" Opacity="0.28" Color="#1E293B"/>
+        <DropShadowEffect x:Key="RaisedShadow" BlurRadius="18" ShadowDepth="7" Direction="270" Opacity="0.24" Color="#0F172A"/>
+        <DropShadowEffect x:Key="RaisedHoverShadow" BlurRadius="24" ShadowDepth="10" Direction="270" Opacity="0.30" Color="#0F172A"/>
+        <DropShadowEffect x:Key="PressedShadow" BlurRadius="8" ShadowDepth="2" Direction="270" Opacity="0.2" Color="#0F172A"/>
+        <DropShadowEffect x:Key="ChipShadow" BlurRadius="10" ShadowDepth="2" Direction="270" Opacity="0.14" Color="#0F172A"/>
 
         <!-- Card container -->
         <Style x:Key="CardBorder" TargetType="Border">
@@ -110,6 +114,7 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{StaticResource Sky}"/>
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Sky}"/>
+                                <Setter TargetName="bd" Property="Effect" Value="{StaticResource ChipShadow}"/>
                                 <Setter TargetName="ic" Property="Foreground" Value="White"/>
                                 <Setter TargetName="cp" Property="TextElement.Foreground" Value="White"/>
                                 <Setter TargetName="sub" Property="Foreground" Value="#E6FFFFFF"/>
@@ -139,9 +144,17 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="bd" CornerRadius="20" Effect="{StaticResource SoftShadow}"
+                            <Border x:Name="bd" CornerRadius="40" Effect="{StaticResource RaisedShadow}"
                                     Background="{Binding (local:Ui.Accent), RelativeSource={RelativeSource TemplatedParent}}"/>
-                            <Border x:Name="hl" CornerRadius="20" Background="White" Opacity="0"/>
+                            <Border x:Name="sheen" CornerRadius="40" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#66FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#00FFFFFF" Offset="0.48"/>
+                                        <GradientStop Color="#33000000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
                             <!-- Icon + text, centered; the text column wraps instead of being cut off when the button is narrow -->
                             <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14,8">
                                 <Grid.ColumnDefinitions>
@@ -165,12 +178,13 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="hl" Property="Opacity" Value="0.14"/>
-                                <Setter TargetName="bd" Property="Effect" Value="{StaticResource HoverShadow}"/>
+                                <Setter TargetName="bd" Property="Effect" Value="{StaticResource RaisedHoverShadow}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Effect" Value="{StaticResource PressedShadow}"/>
+                                <Setter TargetName="sheen" Property="Opacity" Value="0.35"/>
                                 <Setter Property="RenderTransform">
-                                    <Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97"/></Setter.Value>
+                                    <Setter.Value><ScaleTransform ScaleX="0.98" ScaleY="0.98"/></Setter.Value>
                                 </Setter>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -197,7 +211,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" CornerRadius="14" BorderThickness="2" Background="#F8FAFC" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="bd" CornerRadius="24" BorderThickness="1.5" Background="White" Padding="{TemplateBinding Padding}"
+                                Effect="{StaticResource ChipShadow}"
                                 BorderBrush="{Binding (local:Ui.Accent), RelativeSource={RelativeSource TemplatedParent}}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="ic" FontFamily="{StaticResource IconFont}" FontSize="18" VerticalAlignment="Center"
@@ -237,7 +252,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="bd" CornerRadius="14" BorderThickness="2" Background="#F8FAFC" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="bd" CornerRadius="22" BorderThickness="1.5" Background="White" Padding="{TemplateBinding Padding}"
+                                Effect="{StaticResource ChipShadow}"
                                 BorderBrush="{Binding (local:Ui.Accent), RelativeSource={RelativeSource TemplatedParent}}">
                             <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
                                               TextElement.Foreground="{StaticResource Ink}"/>
