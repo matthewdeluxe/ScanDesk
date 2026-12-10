@@ -24,8 +24,8 @@
         <SolidColorBrush x:Key="Indigo" Color="#4F46E5"/>
 
         <LinearGradientBrush x:Key="HeaderGradient" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#4F46E5" Offset="0"/>
-            <GradientStop Color="#7C3AED" Offset="1"/>
+            <GradientStop Color="#38BDF8" Offset="0"/>
+            <GradientStop Color="#0284C7" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="ScanGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#22C55E" Offset="0"/>
@@ -33,7 +33,7 @@
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="SaveGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#3B82F6" Offset="0"/>
-            <GradientStop Color="#4F46E5" Offset="1"/>
+            <GradientStop Color="#1D4ED8" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="ClearGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#FB7185" Offset="0"/>
@@ -78,12 +78,12 @@
                         <Grid>
                             <Border x:Name="bd" CornerRadius="16" BorderThickness="2.5"
                                     Background="#F8FAFC"
-                                    BorderBrush="#C7D2FE">
+                                    BorderBrush="#BAE6FD">
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,10">
                                     <TextBlock x:Name="ic" FontFamily="{StaticResource IconFont}" FontSize="26"
                                                HorizontalAlignment="Center"
                                                Text="{Binding (local:Ui.Icon), RelativeSource={RelativeSource TemplatedParent}}"
-                                               Foreground="{StaticResource Indigo}"/>
+                                               Foreground="{StaticResource Sky}"/>
                                     <ContentPresenter x:Name="cp" Margin="0,7,0,0" HorizontalAlignment="Center"
                                                       TextElement.FontSize="15" TextElement.FontWeight="SemiBold"
                                                       TextElement.Foreground="{StaticResource Ink}"/>
@@ -96,20 +96,20 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" Visibility="Collapsed">
                                 <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE73E;" FontSize="13" FontWeight="Bold"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Foreground="{StaticResource Indigo}"/>
+                                           Foreground="{StaticResource Sky}"/>
                             </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Indigo}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Sky}"/>
                             </Trigger>
                             <Trigger Property="local:Ui.Icon" Value="">
                                 <Setter TargetName="ic" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="cp" Property="Margin" Value="0"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Indigo}"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Indigo}"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Sky}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Sky}"/>
                                 <Setter TargetName="ic" Property="Foreground" Value="White"/>
                                 <Setter TargetName="cp" Property="TextElement.Foreground" Value="White"/>
                                 <Setter TargetName="sub" Property="Foreground" Value="#E6FFFFFF"/>
@@ -317,7 +317,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Indigo}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Sky}"/>
                                 <Setter TargetName="bd" Property="Background" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>

@@ -40,11 +40,11 @@
                     <ComboBox x:Name="DeviceBox" Width="320" MinWidth="200" Height="44" FontSize="15" VerticalContentAlignment="Center"
                               Padding="12,0" SelectionChanged="DeviceBox_SelectionChanged"/>
                     <ToggleButton x:Name="DriverToggle" Style="{StaticResource HeaderToggle}"
-                                  local:Ui.Accent="{StaticResource Indigo}" Visibility="Collapsed"
+                                  local:Ui.Accent="{StaticResource Sky}" Visibility="Collapsed"
                                   ToolTip="Use the TWAIN driver for this scanner instead of WIA"
                                   Checked="DriverToggle_Changed" Unchecked="DriverToggle_Changed">TWAIN</ToggleButton>
                     <Button x:Name="RefreshBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE72C;"
-                            local:Ui.Accent="{StaticResource Indigo}" Margin="10,0,0,0" MinHeight="44"
+                            local:Ui.Accent="{StaticResource Sky}" Margin="10,0,0,0" MinHeight="44"
                             Click="Refresh_Click" ToolTip="Look for scanners again">
                         <TextBlock Text="Refresh"/>
                     </Button>
@@ -78,7 +78,7 @@
                         <TextBlock Text="Quick presets" FontSize="19" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
                         <TextBlock Text="One click sets everything" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,2,0,8"/>
                         <Button x:Name="SavePresetBtn" Style="{StaticResource PillButton}" MinHeight="38" Margin="0" Padding="10,0"
-                                FontSize="13" local:Ui.Icon="&#xE734;" local:Ui.Accent="{StaticResource Indigo}"
+                                FontSize="13" local:Ui.Icon="&#xE734;" local:Ui.Accent="{StaticResource Sky}"
                                 ToolTip="Save the current settings as your own preset" Click="SavePreset_Click">Save mine</Button>
                     </StackPanel>
                     <UniformGrid x:Name="PresetGrid" Grid.Column="1" Rows="1">
@@ -245,9 +245,9 @@
                             <TextBlock Text="Folder" Width="80" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                             <TextBox x:Name="FolderBox" Grid.Column="1" Style="{StaticResource BigTextBox}"/>
                             <Button Grid.Column="2" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE8B7;"
-                                    local:Ui.Accent="{StaticResource Indigo}" Click="Browse_Click">Browse…</Button>
+                                    local:Ui.Accent="{StaticResource Sky}" Click="Browse_Click">Browse…</Button>
                             <Button Grid.Column="3" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE838;"
-                                    local:Ui.Accent="{StaticResource Indigo}" Click="OpenFolder_Click">Open</Button>
+                                    local:Ui.Accent="{StaticResource Sky}" Click="OpenFolder_Click">Open</Button>
                         </Grid>
                         <Grid Grid.Row="2" Grid.ColumnSpan="2">
                             <Grid.ColumnDefinitions>
@@ -293,19 +293,19 @@
                             <!-- Buttons wrap onto a second line when there isn't room for them all -->
                             <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button x:Name="AddFilesBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE8B5;"
-                                        local:Ui.Accent="{StaticResource Indigo}" Click="AddFiles_Click"
+                                        local:Ui.Accent="{StaticResource Sky}" Click="AddFiles_Click"
                                         ToolTip="Add images or PDF pages. You can also drop files on the window.">Add files</Button>
                                 <Button x:Name="ViewPageBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE71E;"
-                                        local:Ui.Accent="{StaticResource Indigo}" Click="ViewPage_Click"
+                                        local:Ui.Accent="{StaticResource Sky}" Click="ViewPage_Click"
                                         ToolTip="See the page full-size (or double-click a page)">View large</Button>
                                 <Button x:Name="MoveLeftBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE76B;"
-                                        local:Ui.Accent="{StaticResource Indigo}" Click="MoveLeft_Click" ToolTip="Move page earlier">Earlier</Button>
+                                        local:Ui.Accent="{StaticResource Sky}" Click="MoveLeft_Click" ToolTip="Move page earlier">Earlier</Button>
                                 <Button x:Name="MoveRightBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE76C;"
-                                        local:Ui.Accent="{StaticResource Indigo}" Click="MoveRight_Click" ToolTip="Move page later">Later</Button>
+                                        local:Ui.Accent="{StaticResource Sky}" Click="MoveRight_Click" ToolTip="Move page later">Later</Button>
                                 <Button x:Name="RotateLeftBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE7AD;"
-                                        local:Ui.Accent="{StaticResource Indigo}" Click="RotateLeft_Click">Rotate ⟲</Button>
+                                        local:Ui.Accent="{StaticResource Sky}" Click="RotateLeft_Click">Rotate ⟲</Button>
                                 <Button x:Name="RotateRightBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE7AD;"
-                                        local:Ui.Accent="{StaticResource Indigo}" Click="RotateRight_Click">Rotate ⟳</Button>
+                                        local:Ui.Accent="{StaticResource Sky}" Click="RotateRight_Click">Rotate ⟳</Button>
                                 <Button x:Name="DeletePageBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE74D;"
                                         local:Ui.Accent="{StaticResource Rose}" Click="DeletePage_Click">Delete page</Button>
                             </WrapPanel>
@@ -333,11 +333,11 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="bd" Property="Background" Value="#E0E7FF"/>
+                                                        <Setter TargetName="bd" Property="Background" Value="#E0F2FE"/>
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="bd" Property="BorderBrush" Value="#4F46E5"/>
-                                                        <Setter TargetName="bd" Property="Background" Value="#EEF2FF"/>
+                                                        <Setter TargetName="bd" Property="BorderBrush" Value="#0EA5E9"/>
+                                                        <Setter TargetName="bd" Property="Background" Value="#F0F9FF"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -368,7 +368,7 @@
                         <!-- Empty state -->
                         <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                             <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8A5;" FontSize="64" HorizontalAlignment="Center"
-                                       Foreground="#C7D2FE"/>
+                                       Foreground="#BAE6FD"/>
                             <TextBlock x:Name="EmptyHint" Text="Put your pages face-up in the document feeder" FontSize="19" FontWeight="SemiBold"
                                        Foreground="{StaticResource Ink}" HorizontalAlignment="Center" Margin="12,14,12,4"
                                        TextWrapping="Wrap" TextAlignment="Center"/>
@@ -437,9 +437,9 @@
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Ready"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="OpenLastBtn" Style="{StaticResource PillButton}" MinHeight="40" Visibility="Collapsed"
-                            local:Ui.Icon="&#xE8E5;" local:Ui.Accent="{StaticResource Indigo}" Click="OpenLast_Click">Open last PDF</Button>
+                            local:Ui.Icon="&#xE8E5;" local:Ui.Accent="{StaticResource Sky}" Click="OpenLast_Click">Open last PDF</Button>
                     <ProgressBar x:Name="Progress" Width="260" Height="10" Margin="12,0,0,0" Visibility="Collapsed"
-                                 Foreground="#4F46E5" Background="#E0E7FF" BorderThickness="0"/>
+                                 Foreground="#0EA5E9" Background="#E0F2FE" BorderThickness="0"/>
                 </StackPanel>
             </Grid>
         </Border>

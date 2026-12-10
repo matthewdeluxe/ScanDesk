@@ -38,7 +38,7 @@ Get the latest ready-to-run build from the [Releases page](https://github.com/ma
 - **Opens at 1380 × 900**, centered on the screen. The smallest window size is 1000 × 640.
 - **Quick presets:** one click sets everything: *Letters & Mail*, *Color Documents*, *Receipts*, *Legal Papers*, *Photos*, plus **My Preset** (choose your options and press **Save mine**). The preset that matches the current settings lights up.
 - The **SCAN** button shows exactly what you'll get, for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"* or *"Flatbed · Color · 300 dpi · Letter · OCR"*.
-- Rounded tiles with an icon and a short line under the label. The one you pick fills indigo, instead of each group having its own color. SCAN, Save PDF, and Clear stay the colored buttons
+- Rounded tiles with an icon and a short line under the label. The one you pick fills sky blue. SCAN, Save PDF, and Clear stay green, blue, and rose
 - **Review pages before saving:** rotate, drag thumbnails into a new order (or use Earlier / Later), and delete pages. **Add files**, or drop images and PDFs onto the window, to bring in pages that did not come from the scanner. Double-click a page, or press **View large**, to see it full-size. Use ← / → to page through and Esc to close.
 - After saving, a **"Saved!"** banner shows the file name with **Open PDF** and **Open Folder** buttons (Open Folder highlights the new file in File Explorer)
 - Asks before clearing pages or closing with unsaved pages
