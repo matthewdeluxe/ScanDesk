@@ -16,9 +16,13 @@
     <Description>Scan documents from a WIA or TWAIN scanner to searchable PDFs.</Description>
     <!-- Keep publish output small: ship English resources only. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- Don't compile the macOS app or an old nested copy of this project. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);macOS\**;ScanDesk\**;publish\**</DefaultItemExcludes>
+    <!-- Don't compile the macOS app, the class library, tests, or an old nested copy. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);macOS\**;ScanDesk\**;ScanDesk.Core\**;publish\**;tests\**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="ScanDesk.Core\ScanDesk.Core.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\ScanDesk.ico" />

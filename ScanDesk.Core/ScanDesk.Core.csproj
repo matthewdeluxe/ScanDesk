@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScanDesk.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAPS2.Sdk" Version="1.6.1" />
+  </ItemGroup>
+
+</Project>
