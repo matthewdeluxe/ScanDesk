@@ -12,7 +12,7 @@ There are two versions:
 | OCR | Tesseract (English) | Apple Vision (detects the language) |
 | Requires | Windows 10 or 11, x64 | macOS 26 Tahoe or later |
 
-Both follow the same flow and have the same options: one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving. The Windows version also has one-click quick presets.
+Both follow the same flow and have the same options: feeder or flatbed, one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving. Either app can add images or PDFs to the page list. The Windows version also has one-click quick presets and a choice of how aggressively blank pages are skipped.
 
 # Windows
 
@@ -28,25 +28,28 @@ Get the latest ready-to-run build from the [Releases page](https://github.com/ma
 
 **Scanning**
 
-- Scans from WIA and TWAIN scanners (32-bit TWAIN drivers are handled through the NAPS2 worker process)
-- Document feeder, one- or two-sided, in color, grayscale or black & white at 200, 300 or 600 dpi, on Letter or Legal paper
-- Skips blank pages, straightens crooked pages, and adds an OCR (English) text layer so the PDF is searchable
+- Scans from WIA and TWAIN scanners. The same scanner is listed once: WIA is used, and a **TWAIN** switch appears when that driver is also installed. 32-bit TWAIN drivers are handled through the NAPS2 worker process
+- **Feeder** (one- or two-sided) or **flatbed** (one page on the glass; the sides row turns off), in color, grayscale or black & white at 200, 300 or 600 dpi, on Letter or Legal paper
+- Skips blank pages at **Gentle**, **Normal**, or **Strict**. Normal is the usual setting. Straightens crooked pages, and adds an OCR (English) text layer so the PDF is searchable
 - Scan again to add more pages to the same PDF; **STOP** cancels a scan in progress
 
 **Easy to use**
 
+- **Opens at 1380 × 900**, centered on the screen. The smallest window size is 1000 × 640.
 - **Quick presets:** one click sets everything: *Letters & Mail*, *Color Documents*, *Receipts*, *Legal Papers*, *Photos*, plus **My Preset** (choose your options and press **Save mine**). The preset that matches the current settings lights up.
-- The **SCAN** button shows exactly what you'll get, for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"*.
+- The **SCAN** button shows exactly what you'll get, for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"* or *"Flatbed · Color · 300 dpi · Letter · OCR"*.
 - Big, colorful tiles and buttons throughout
-- **Review pages before saving:** rotate, reorder (Earlier / Later) and delete pages. Double-click a page, or press **View large**, to see it full-size. Use ← / → to page through and Esc to close.
+- **Review pages before saving:** rotate, drag thumbnails into a new order (or use Earlier / Later), and delete pages. **Add files**, or drop images and PDFs onto the window, to bring in pages that did not come from the scanner. Double-click a page, or press **View large**, to see it full-size. Use ← / → to page through and Esc to close.
 - After saving, a **"Saved!"** banner shows the file name with **Open PDF** and **Open Folder** buttons (Open Folder highlights the new file in File Explorer)
 - Asks before clearing pages or closing with unsaved pages
-- **Fits any window size:** on large screens the whole interface scales up (to 135%). In smaller windows, presets, buttons and toolbars rearrange onto extra rows instead of being cut off, and the window scrolls if it's too short to show everything. The smallest window size is 1000 × 640.
+- **Fits any window size:** on large screens the whole interface scales up (to 135%) when the window is bigger than about 1560 × 1180. In smaller windows, presets, buttons and toolbars rearrange onto extra rows instead of being cut off, and the window scrolls if it's too short to show everything. At 1380 × 900 the settings column can scroll.
 
 **Behind the scenes**
 
-- PDFs are written to a temporary file first, so a failed save never leaves a broken PDF behind
-- Remembers the last scanner, save folder, options and My Preset (`%AppData%\ScanDesk\settings.json`)
+- PDFs are written to a temporary file first, so a failed save never leaves a broken PDF behind. `settings.json` is saved the same way, and option changes are written as they happen
+- Full page images are kept in a temporary folder while the app is open. The page list keeps thumbnails. That folder is removed when the app closes
+- A second launch brings the window that is already open to the front
+- Remembers the last scanner, save folder, options and My Preset (`%AppData%\ScanDesk\settings.json`). Window size is chosen when the app starts
 - Default save folder: `Documents\Scans`
 - Unhandled errors are logged to `%AppData%\ScanDesk\crash.log`
 
@@ -76,7 +79,9 @@ dotnet publish -c Release -r win-x64 --self-contained -o publish
 | --- | --- |
 | `MainWindow.xaml(.cs)` | Main window: device list, presets, scanning, page list, preview, saving, layout that adapts to the window size |
 | `ConfirmDialog.xaml(.cs)` | Colorful Yes/No prompts (clear pages, close with unsaved pages) |
-| `Support.cs` | UI helpers, device and page models, presets (`ScanProfile`), settings |
+| `Support.cs` | UI helpers and the page model |
+| `ScanDesk.Core/DeskCore.cs` | Scanner pairing, presets (`ScanProfile`), blank-page levels, and settings |
+| `tests/ScanDesk.Tests/` | Tests for pairing, blank-page levels, old settings files, and the atomic settings save |
 | `App.xaml` | Shared styles and theme: tiles, big buttons, scrollbar |
 | `Assets/` | App icon |
 | `tessdata/` | Tesseract English language data (`eng.traineddata`) |

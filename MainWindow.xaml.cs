@@ -13,6 +13,7 @@ using Microsoft.Win32;
 using NAPS2.Images;
 using NAPS2.Images.Transforms;
 using NAPS2.Images.Wpf;
+using NAPS2.ImportExport;
 using NAPS2.Ocr;
 using NAPS2.Pdf;
 using NAPS2.Scan;
@@ -24,20 +25,41 @@ public partial class MainWindow : Window
 {
     private readonly ScanningContext _ctx;
     private readonly ScanController _controller;
+    private readonly FileStorageManager _pageFiles;
+    private readonly string _pageFolder;
     private readonly ObservableCollection<PageItem> _pages = new();
     private readonly AppSettings _settings = AppSettings.Load();
     private CancellationTokenSource? _scanCts;
     private bool _busy;
+    private bool _applying;
+    private bool _loadingDevices;
+    private bool _syncingDriver;
+    private int _deviceGeneration;
     private string? _lastPdf;
     private readonly DispatcherTimer _bannerTimer = new() { Interval = TimeSpan.FromSeconds(12) };
     private int _previewIndex = -1;
     private int _previewVersion;
+    private Point _dragStart;
+    private PageItem? _dragItem;
+    private bool _pageDragActive;
 
     public MainWindow()
     {
         InitializeComponent();
 
         _ctx = new ScanningContext(new WpfImageContext());
+        // Full page images live in this folder. The list keeps thumbnails.
+        // Leftover folders are from a crash; this is the only running copy.
+        var pageRoot = Path.Combine(Path.GetTempPath(), "ScanDesk");
+        Directory.CreateDirectory(pageRoot);
+        foreach (var old in Directory.EnumerateDirectories(pageRoot, "pages-*"))
+        {
+            try { Directory.Delete(old, recursive: true); } catch { /* a file may still be open */ }
+        }
+        _pageFolder = Path.Combine(pageRoot, "pages-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_pageFolder);
+        _pageFiles = new FileStorageManager(_pageFolder);
+        _ctx.FileStorageManager = _pageFiles;
         try
         {
             // Lets 32-bit TWAIN drivers (like Canon ScanGear) work from this 64-bit app.
@@ -68,6 +90,11 @@ public partial class MainWindow : Window
         SettingsPanel.PreviewMouseWheel += PassWheelToBody;
         PageList.PreviewMouseWheel += PassWheelToBody;
         ActionGrid.SizeChanged += (_, _) => UpdateBodyHeight();
+        FolderBox.LostFocus += (_, _) => OnSettingsChanged();
+        AutoSave.Checked += (_, _) => OnSettingsChanged();
+        AutoSave.Unchecked += (_, _) => OnSettingsChanged();
+        OpenAfter.Checked += (_, _) => OnSettingsChanged();
+        OpenAfter.Unchecked += (_, _) => OnSettingsChanged();
         OnSettingsChanged();
     }
 
@@ -234,21 +261,38 @@ public partial class MainWindow : Window
 
     private void ApplyProfile(ScanProfile p)
     {
-        (p.TwoSided ? TwoSided : OneSided).IsChecked = true;
-        (p.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
-        (p.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
-        (p.Paper == "Legal" ? Legal : Letter).IsChecked = true;
-        SkipBlank.IsChecked = p.SkipBlank;
-        Deskew.IsChecked = p.Deskew;
-        Ocr.IsChecked = p.Ocr;
+        _applying = true;
+        try
+        {
+            (p.Flatbed ? FlatbedSource : FeederSource).IsChecked = true;
+            (p.TwoSided ? TwoSided : OneSided).IsChecked = true;
+            (p.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
+            (p.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
+            (p.Paper == "Legal" ? Legal : Letter).IsChecked = true;
+            SkipBlank.IsChecked = p.SkipBlank;
+            (p.BlankSensitivity switch { "Gentle" => BlankGentle, "Strict" => BlankStrict, _ => BlankNormal }).IsChecked = true;
+            Deskew.IsChecked = p.Deskew;
+            Ocr.IsChecked = p.Ocr;
+        }
+        finally { _applying = false; }
     }
 
     private void OnSettingsChanged()
     {
         if (PresetGrid == null) return; // still loading
         ReadSettingsFromUi();
+        bool flatbed = _settings.Source == "Flatbed";
+        SidesCard.IsEnabled = !flatbed;
+        BlankRow.IsEnabled = _settings.SkipBlank;
+        EmptyHint.Text = flatbed
+            ? "Place one page face-down on the scanner glass"
+            : "Put your pages face-up in the document feeder";
+        ScanBtn.ToolTip = flatbed
+            ? "Scans the page on the glass with the settings shown"
+            : "Scans every page in the document feeder with the settings shown";
         var current = _settings.CurrentProfile;
         Ui.SetSubtitle(ScanBtn, current.Summary);
+        if (!_applying) _settings.Save();
 
         _syncingPresets = true;
         try
@@ -269,18 +313,19 @@ public partial class MainWindow : Window
 
     private async Task LoadDevicesAsync()
     {
+        int generation = ++_deviceGeneration;
         SetStatus("Looking for scanners…", busy: true);
         RefreshBtn.IsEnabled = false;
-        var choices = new List<DeviceChoice>();
+        var found = new List<ScanDevice>();
 
         foreach (var driver in new[] { Driver.Wia, Driver.Twain })
         {
             try
             {
                 var list = await _controller.GetDeviceList(driver);
+                if (generation != _deviceGeneration) return;
                 // The TWAIN list can include WIA devices bridged through "wiatwain"; skip those.
-                choices.AddRange(list.Where(d => !(driver == Driver.Twain && d.Name.StartsWith("WIA-", StringComparison.OrdinalIgnoreCase)))
-                                     .Select(d => new DeviceChoice(d)));
+                found.AddRange(list.Where(d => !(driver == Driver.Twain && d.Name.StartsWith("WIA-", StringComparison.OrdinalIgnoreCase))));
             }
             catch (Exception ex)
             {
@@ -288,49 +333,105 @@ public partial class MainWindow : Window
             }
         }
 
+        if (generation != _deviceGeneration) return;
+        var choices = ScannerPairing.Pair(found);
+        foreach (var choice in choices) choice.SelectKey(_settings.DeviceKey);
+
+        _loadingDevices = true;
         DeviceBox.ItemsSource = choices;
         DeviceBox.SelectedItem =
-            choices.FirstOrDefault(c => c.Key == _settings.DeviceKey)
-            ?? choices.FirstOrDefault(c => c.Device.Driver == Driver.Wia)
+            choices.FirstOrDefault(c => c.Matches(_settings.DeviceKey))
+            ?? choices.FirstOrDefault(c => c.Primary.Driver == Driver.Wia)
             ?? choices.FirstOrDefault();
+        _loadingDevices = false;
+        UpdateDriverToggle();
+        if (DeviceBox.SelectedItem is DeviceChoice selected)
+        {
+            _settings.DeviceKey = selected.Key;
+            _settings.Save();
+        }
 
         RefreshBtn.IsEnabled = true;
         if (choices.Count == 0)
             SetStatus("No scanner found. Check that the scanner is on and connected, then press Refresh.", error: true);
+        else if (choices.Any(c => c.Alternate != null))
+            SetStatus($"Ready — {choices.Count} scanner(s). Press TWAIN if WIA does not scan.");
         else
-            SetStatus($"Ready — {choices.Count} scanner connection(s) found. Load the feeder and press SCAN.");
+            SetStatus($"Ready — {choices.Count} scanner(s). Load the page and press SCAN.");
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadDevicesAsync();
 
     private void DeviceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (DeviceBox.SelectedItem is DeviceChoice c) _settings.DeviceKey = c.Key;
+        if (_loadingDevices) return;
+        if (DeviceBox.SelectedItem is not DeviceChoice c) return;
+        _settings.DeviceKey = c.Key;
+        UpdateDriverToggle();
+        _settings.Save();
+    }
+
+    private void DriverToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncingDriver || _loadingDevices) return;
+        if (DeviceBox.SelectedItem is not DeviceChoice c || c.Alternate == null) return;
+        c.UseAlternate = DriverToggle.IsChecked == true;
+        _settings.DeviceKey = c.Key;
+        DeviceBox.Items.Refresh();
+        _settings.Save();
+    }
+
+    private void UpdateDriverToggle()
+    {
+        _syncingDriver = true;
+        try
+        {
+            if (DeviceBox.SelectedItem is DeviceChoice c && c.Alternate != null)
+            {
+                DriverToggle.Visibility = Visibility.Visible;
+                DriverToggle.IsChecked = c.UseAlternate;
+            }
+            else
+            {
+                DriverToggle.IsChecked = false;
+                DriverToggle.Visibility = Visibility.Collapsed;
+            }
+        }
+        finally { _syncingDriver = false; }
     }
 
     // ---------------------------------------------------------------- settings <-> UI
 
     private void ApplySettingsToUi()
     {
-        (_settings.TwoSided ? TwoSided : OneSided).IsChecked = true;
-        (_settings.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
-        (_settings.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
-        (_settings.Paper == "Legal" ? Legal : Letter).IsChecked = true;
-        SkipBlank.IsChecked = _settings.SkipBlank;
-        Deskew.IsChecked = _settings.Deskew;
-        Ocr.IsChecked = _settings.Ocr;
-        AutoSave.IsChecked = _settings.AutoSave;
-        OpenAfter.IsChecked = _settings.OpenAfterSave;
-        FolderBox.Text = _settings.SaveFolder;
+        _applying = true;
+        try
+        {
+            (_settings.Source == "Flatbed" ? FlatbedSource : FeederSource).IsChecked = true;
+            (_settings.TwoSided ? TwoSided : OneSided).IsChecked = true;
+            (_settings.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
+            (_settings.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
+            (_settings.Paper == "Legal" ? Legal : Letter).IsChecked = true;
+            SkipBlank.IsChecked = _settings.SkipBlank;
+            (_settings.BlankSensitivity switch { "Gentle" => BlankGentle, "Strict" => BlankStrict, _ => BlankNormal }).IsChecked = true;
+            Deskew.IsChecked = _settings.Deskew;
+            Ocr.IsChecked = _settings.Ocr;
+            AutoSave.IsChecked = _settings.AutoSave;
+            OpenAfter.IsChecked = _settings.OpenAfterSave;
+            FolderBox.Text = _settings.SaveFolder;
+        }
+        finally { _applying = false; }
     }
 
     private void ReadSettingsFromUi()
     {
+        _settings.Source = FlatbedSource.IsChecked == true ? "Flatbed" : "Feeder";
         _settings.TwoSided = TwoSided.IsChecked == true;
         _settings.ColorMode = GrayMode.IsChecked == true ? "Gray" : BwMode.IsChecked == true ? "BW" : "Color";
         _settings.Dpi = Dpi200.IsChecked == true ? 200 : Dpi600.IsChecked == true ? 600 : 300;
         _settings.Paper = Legal.IsChecked == true ? "Legal" : "Letter";
         _settings.SkipBlank = SkipBlank.IsChecked == true;
+        _settings.BlankSensitivity = BlankGentle.IsChecked == true ? "Gentle" : BlankStrict.IsChecked == true ? "Strict" : "Normal";
         _settings.Deskew = Deskew.IsChecked == true;
         _settings.Ocr = Ocr.IsChecked == true;
         _settings.AutoSave = AutoSave.IsChecked == true;
@@ -352,6 +453,10 @@ public partial class MainWindow : Window
         _scanCts?.Cancel();
         ReadSettingsFromUi();
         _settings.Save();
+        ClearPages();
+        try { _ctx.Dispose(); } catch { /* the scan context may already be closing */ }
+        try { _pageFiles.Dispose(); } catch { /* the context disposes the same folder */ }
+        try { Directory.Delete(_pageFolder, recursive: true); } catch { /* leftover files are removed the next time the app opens */ }
     }
 
     // ---------------------------------------------------------------- scanning
@@ -367,11 +472,13 @@ public partial class MainWindow : Window
         ReadSettingsFromUi();
         _settings.Save();
 
+        var blank = BlankPageLevels.Thresholds(_settings.BlankSensitivity);
+        bool flatbed = _settings.Source == "Flatbed";
         var options = new ScanOptions
         {
-            Device = choice.Device,
-            Driver = choice.Device.Driver,
-            PaperSource = _settings.TwoSided ? PaperSource.Duplex : PaperSource.Feeder,
+            Device = choice.Active,
+            Driver = choice.Active.Driver,
+            PaperSource = flatbed ? PaperSource.Flatbed : _settings.TwoSided ? PaperSource.Duplex : PaperSource.Feeder,
             Dpi = _settings.Dpi,
             BitDepth = _settings.ColorMode switch
             {
@@ -382,8 +489,8 @@ public partial class MainWindow : Window
             PageSize = _settings.Paper == "Legal" ? PageSize.Legal : PageSize.Letter,
             PageAlign = HorizontalAlign.Center,
             ExcludeBlankPages = _settings.SkipBlank,
-            BlankPageWhiteThreshold = 70,
-            BlankPageCoverageThreshold = 15,
+            BlankPageWhiteThreshold = blank.White,
+            BlankPageCoverageThreshold = blank.Coverage,
             AutoDeskew = _settings.Deskew,
             ThumbnailSize = 340,
             Quality = 85,
@@ -393,7 +500,7 @@ public partial class MainWindow : Window
         int before = _pages.Count;
         _scanCts = new CancellationTokenSource();
         SetBusy(true, scanning: true);
-        SetStatus("Scanning… (feeding pages)", busy: true);
+        SetStatus(flatbed ? "Scanning the glass…" : "Scanning… (feeding pages)", busy: true);
 
         try
         {
@@ -408,7 +515,9 @@ public partial class MainWindow : Window
             {
                 SetStatus(_scanCts.IsCancellationRequested
                     ? "Scan stopped."
-                    : "No pages came through. Is paper loaded face-up in the document feeder?", error: !_scanCts.IsCancellationRequested);
+                    : flatbed
+                        ? "No page came through. Is a page lying on the glass?"
+                        : "No pages came through. Is paper loaded face-up in the document feeder?", error: !_scanCts.IsCancellationRequested);
             }
             else
             {
@@ -727,6 +836,148 @@ public partial class MainWindow : Window
     private static void OpenWithShell(string path) =>
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 
+    // ---------------------------------------------------------------- adding files and reordering
+
+    private async void AddFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Add images or PDFs",
+            Filter = "Images and PDFs|*.png;*.jpg;*.jpeg;*.tif;*.tiff;*.bmp;*.gif;*.pdf",
+            Multiselect = true
+        };
+        if (dlg.ShowDialog(this) == true)
+            await ImportFilesAsync(dlg.FileNames);
+    }
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = !_pageDragActive && e.Data.GetDataPresent(DataFormats.FileDrop)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (_pageDragActive || !e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+        {
+            e.Handled = true;
+            await ImportFilesAsync(files);
+        }
+    }
+
+    private void PageList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStart = e.GetPosition(null);
+        _dragItem = null;
+        if (ItemsControl.ContainerFromElement(PageList, (DependencyObject)e.OriginalSource) is ListBoxItem item
+            && item.DataContext is PageItem page)
+            _dragItem = page;
+    }
+
+    private void PageList_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_busy || e.LeftButton != MouseButtonState.Pressed || _dragItem == null) return;
+        var pos = e.GetPosition(null);
+        if (Math.Abs(pos.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(pos.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
+        var moving = _dragItem;
+        _pageDragActive = true;
+        try
+        {
+            DragDrop.DoDragDrop(PageList, "page", DragDropEffects.Move);
+        }
+        finally
+        {
+            _pageDragActive = false;
+            _dragItem = null;
+        }
+    }
+
+    private void PageList_DragOver(object sender, DragEventArgs e)
+    {
+        if (_pageDragActive)
+            e.Effects = DragDropEffects.Move;
+        else if (!_busy && e.Data.GetDataPresent(DataFormats.FileDrop))
+            e.Effects = DragDropEffects.Copy;
+        else
+            e.Effects = DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void PageList_Drop(object sender, DragEventArgs e)
+    {
+        if (_pageDragActive && _dragItem != null)
+        {
+            MoveDroppedPage(_dragItem, e.GetPosition(PageList));
+            e.Handled = true;
+            return;
+        }
+        if (!_busy && e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] files)
+        {
+            e.Handled = true;
+            await ImportFilesAsync(files);
+        }
+    }
+
+    private void MoveDroppedPage(PageItem moving, Point position)
+    {
+        int from = _pages.IndexOf(moving);
+        if (from < 0) return;
+        int to = PageIndexAt(position);
+        if (to > from) to--;
+        to = Math.Clamp(to, 0, _pages.Count - 1);
+        if (to == from) return;
+        _pages.Move(from, to);
+        PageList.SelectedItem = moving;
+        PageList.ScrollIntoView(moving);
+    }
+
+    private int PageIndexAt(Point position)
+    {
+        var hit = PageList.InputHitTest(position) as DependencyObject;
+        while (hit != null && hit is not ListBoxItem)
+            hit = VisualTreeHelper.GetParent(hit);
+        if (hit is ListBoxItem item && item.DataContext is PageItem page)
+            return _pages.IndexOf(page);
+        return _pages.Count;
+    }
+
+    private async Task ImportFilesAsync(IEnumerable<string> paths)
+    {
+        var files = paths.Where(File.Exists).ToList();
+        if (files.Count == 0 || _busy) return;
+        int before = _pages.Count;
+        SetBusy(true);
+        SetStatus("Adding files…", busy: true);
+        var importer = new FileImporter(_ctx);
+        try
+        {
+            foreach (var path in files)
+            {
+                await foreach (var image in importer.Import(path, new ImportParams { ThumbnailSize = 340 }))
+                    AddPage(image);
+            }
+            int added = _pages.Count - before;
+            SetStatus(added == 0
+                ? "Those files didn't contain any pages."
+                : $"Added {added} page(s) from {(files.Count == 1 ? "1 file" : $"{files.Count} files")}. {_pages.Count} total.",
+                error: added == 0);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Couldn't add those files: {ex.Message}", error: true);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
     // ---------------------------------------------------------------- page editing
 
     private List<PageItem> SelectedPages() => PageList.SelectedItems.Cast<PageItem>().OrderBy(_pages.IndexOf).ToList();
@@ -810,6 +1061,8 @@ public partial class MainWindow : Window
         ScanBtn.Visibility = scanning ? Visibility.Collapsed : Visibility.Visible;
         StopBtn.Visibility = scanning ? Visibility.Visible : Visibility.Collapsed;
         ScanBtn.IsEnabled = !busy;
+        AddFilesBtn.IsEnabled = !busy;
+        DriverToggle.IsEnabled = !busy;
         SettingsPanel.IsEnabled = !busy;
         DeviceBox.IsEnabled = RefreshBtn.IsEnabled = !busy;
         PageList.IsEnabled = !busy || scanning;
