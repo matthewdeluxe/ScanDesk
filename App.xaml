@@ -23,7 +23,10 @@
         <SolidColorBrush x:Key="Slate" Color="#475569"/>
         <SolidColorBrush x:Key="Indigo" Color="#4F46E5"/>
 
-        <SolidColorBrush x:Key="HeaderGradient" Color="#4F46E5"/>
+        <LinearGradientBrush x:Key="HeaderGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#4F46E5" Offset="0"/>
+            <GradientStop Color="#7C3AED" Offset="1"/>
+        </LinearGradientBrush>
         <LinearGradientBrush x:Key="ScanGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#22C55E" Offset="0"/>
             <GradientStop Color="#0D9488" Offset="1"/>
@@ -65,7 +68,7 @@
 
         <!-- Big selectable tile: used for RadioButtons (choose one) and ToggleButtons (on/off) -->
         <Style x:Key="Tile" TargetType="ToggleButton">
-            <Setter Property="MinHeight" Value="68"/>
+            <Setter Property="MinHeight" Value="80"/>
             <Setter Property="Margin" Value="5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -73,14 +76,14 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Grid>
-                            <Border x:Name="bd" CornerRadius="16" BorderThickness="2"
+                            <Border x:Name="bd" CornerRadius="16" BorderThickness="2.5"
                                     Background="#F8FAFC"
-                                    BorderBrush="{StaticResource Line}">
-                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,8">
-                                    <TextBlock x:Name="ic" FontFamily="{StaticResource IconFont}" FontSize="22"
+                                    BorderBrush="#C7D2FE">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,10">
+                                    <TextBlock x:Name="ic" FontFamily="{StaticResource IconFont}" FontSize="26"
                                                HorizontalAlignment="Center"
                                                Text="{Binding (local:Ui.Icon), RelativeSource={RelativeSource TemplatedParent}}"
-                                               Foreground="{StaticResource Muted}"/>
+                                               Foreground="{StaticResource Indigo}"/>
                                     <ContentPresenter x:Name="cp" Margin="0,7,0,0" HorizontalAlignment="Center"
                                                       TextElement.FontSize="15" TextElement.FontWeight="SemiBold"
                                                       TextElement.Foreground="{StaticResource Ink}"/>
@@ -195,10 +198,10 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bd" CornerRadius="14" BorderThickness="2" Background="#F8FAFC" Padding="{TemplateBinding Padding}"
-                                BorderBrush="{StaticResource Line}">
+                                BorderBrush="{Binding (local:Ui.Accent), RelativeSource={RelativeSource TemplatedParent}}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="ic" FontFamily="{StaticResource IconFont}" FontSize="18" VerticalAlignment="Center"
-                                           Foreground="{StaticResource Muted}"
+                                           Foreground="{Binding (local:Ui.Accent), RelativeSource={RelativeSource TemplatedParent}}"
                                            Text="{Binding (local:Ui.Icon), RelativeSource={RelativeSource TemplatedParent}}"/>
                                 <ContentPresenter x:Name="cp" Margin="8,0,0,0" VerticalAlignment="Center"
                                                   TextElement.Foreground="{StaticResource Ink}"/>

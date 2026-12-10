@@ -106,10 +106,10 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Source"/>
                             <UniformGrid Columns="2">
-                                <RadioButton x:Name="FeederSource" GroupName="Source" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Stack of pages">Feeder</RadioButton>
-                                <RadioButton x:Name="FlatbedSource" GroupName="Source" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="One page on the glass">Flatbed</RadioButton>
+                                <RadioButton x:Name="FeederSource" GroupName="Source" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8A5;" local:Ui.Subtitle="Stack of pages">Feeder</RadioButton>
+                                <RadioButton x:Name="FlatbedSource" GroupName="Source" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE7C3;" local:Ui.Subtitle="One page on the glass">Flatbed</RadioButton>
                             </UniformGrid>
                         </StackPanel>
                     </Border>
@@ -118,10 +118,10 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Sides"/>
                             <UniformGrid Columns="2">
-                                <RadioButton x:Name="OneSided" GroupName="Sides" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Front only">One-Sided</RadioButton>
-                                <RadioButton x:Name="TwoSided" GroupName="Sides" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Front and back">Two-Sided</RadioButton>
+                                <RadioButton x:Name="OneSided" GroupName="Sides" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE7C3;" local:Ui.Subtitle="Front only">One-Sided</RadioButton>
+                                <RadioButton x:Name="TwoSided" GroupName="Sides" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8C8;" local:Ui.Subtitle="Front and back">Two-Sided</RadioButton>
                             </UniformGrid>
                         </StackPanel>
                     </Border>
@@ -130,12 +130,12 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Color"/>
                             <UniformGrid Columns="3">
-                                <RadioButton x:Name="ColorMode" GroupName="Color" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Photos, forms">Color</RadioButton>
-                                <RadioButton x:Name="GrayMode" GroupName="Color" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Shades of gray">Grayscale</RadioButton>
-                                <RadioButton x:Name="BwMode" GroupName="Color" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Text, smallest file">Black &amp; White</RadioButton>
+                                <RadioButton x:Name="ColorMode" GroupName="Color" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE790;" local:Ui.Subtitle="Photos, forms">Color</RadioButton>
+                                <RadioButton x:Name="GrayMode" GroupName="Color" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE706;" local:Ui.Subtitle="Shades of gray">Grayscale</RadioButton>
+                                <RadioButton x:Name="BwMode" GroupName="Color" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8D2;" local:Ui.Subtitle="Text, smallest file">Black &amp; White</RadioButton>
                             </UniformGrid>
                         </StackPanel>
                     </Border>
@@ -144,18 +144,18 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Resolution &amp; paper"/>
                             <UniformGrid Columns="3">
-                                <RadioButton x:Name="Dpi200" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Fast">200 dpi</RadioButton>
-                                <RadioButton x:Name="Dpi300" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Recommended">300 dpi</RadioButton>
-                                <RadioButton x:Name="Dpi600" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Fine detail">600 dpi</RadioButton>
+                                <RadioButton x:Name="Dpi200" GroupName="Dpi" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8B9;" local:Ui.Subtitle="Fast">200 dpi</RadioButton>
+                                <RadioButton x:Name="Dpi300" GroupName="Dpi" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8B9;" local:Ui.Subtitle="Recommended">300 dpi</RadioButton>
+                                <RadioButton x:Name="Dpi600" GroupName="Dpi" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8B9;" local:Ui.Subtitle="Fine detail">600 dpi</RadioButton>
                             </UniformGrid>
                             <UniformGrid Columns="2">
-                                <RadioButton x:Name="Letter" GroupName="Paper" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="8.5 × 11 in">Letter</RadioButton>
-                                <RadioButton x:Name="Legal" GroupName="Paper" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="8.5 × 14 in">Legal</RadioButton>
+                                <RadioButton x:Name="Letter" GroupName="Paper" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE7C3;" local:Ui.Subtitle="8.5 × 11 in">Letter</RadioButton>
+                                <RadioButton x:Name="Legal" GroupName="Paper" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE8A5;" local:Ui.Subtitle="8.5 × 14 in">Legal</RadioButton>
                             </UniformGrid>
                         </StackPanel>
                     </Border>
@@ -175,12 +175,12 @@
                                               local:Ui.Subtitle="Searchable text">OCR</ToggleButton>
                             </UniformGrid>
                             <UniformGrid x:Name="BlankRow" Columns="3" Visibility="Collapsed">
-                                <RadioButton x:Name="BlankGentle" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Keep light pages">Gentle</RadioButton>
-                                <RadioButton x:Name="BlankNormal" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Typical blanks">Normal</RadioButton>
-                                <RadioButton x:Name="BlankStrict" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="56"
-                                             local:Ui.Subtitle="Drop more pages">Strict</RadioButton>
+                                <RadioButton x:Name="BlankGentle" GroupName="Blank" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE894;" local:Ui.Subtitle="Keep light pages">Gentle</RadioButton>
+                                <RadioButton x:Name="BlankNormal" GroupName="Blank" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE894;" local:Ui.Subtitle="Typical blanks">Normal</RadioButton>
+                                <RadioButton x:Name="BlankStrict" GroupName="Blank" Style="{StaticResource Tile}"
+                                             local:Ui.Icon="&#xE894;" local:Ui.Subtitle="Drop more pages">Strict</RadioButton>
                             </UniformGrid>
                         </StackPanel>
                     </Border>
