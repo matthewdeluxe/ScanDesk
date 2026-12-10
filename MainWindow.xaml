@@ -33,8 +33,6 @@
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="ScanDesk" FontSize="28" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock x:Name="Tagline" Text="Feed it, scan it, file it — searchable PDFs in one click" FontSize="14" Foreground="#E6FFFFFF"
-                               TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE749;" FontSize="22" Foreground="White"
@@ -80,22 +78,22 @@
                         <TextBlock Text="Quick presets" FontSize="19" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
                         <TextBlock Text="One click sets everything" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,2,0,8"/>
                         <Button x:Name="SavePresetBtn" Style="{StaticResource PillButton}" MinHeight="38" Margin="0" Padding="10,0"
-                                FontSize="13" local:Ui.Icon="&#xE734;" local:Ui.Accent="{StaticResource Green}"
+                                FontSize="13" local:Ui.Icon="&#xE734;" local:Ui.Accent="{StaticResource Indigo}"
                                 ToolTip="Save the current settings as your own preset" Click="SavePreset_Click">Save mine</Button>
                     </StackPanel>
                     <UniformGrid x:Name="PresetGrid" Grid.Column="1" Rows="1">
-                        <ToggleButton x:Name="PresetLetters" Tag="Letters" Style="{StaticResource Tile}" MinHeight="86"
-                                      local:Ui.Icon="&#xE8A5;" local:Ui.Accent="{StaticResource Indigo}">Letters &amp; Mail</ToggleButton>
-                        <ToggleButton x:Name="PresetColorDocs" Tag="ColorDocs" Style="{StaticResource Tile}" MinHeight="86"
-                                      local:Ui.Icon="&#xE790;" local:Ui.Accent="{StaticResource Pink}">Color Documents</ToggleButton>
-                        <ToggleButton x:Name="PresetReceipts" Tag="Receipts" Style="{StaticResource Tile}" MinHeight="86"
-                                      local:Ui.Icon="&#xE8EF;" local:Ui.Accent="{StaticResource Teal}">Receipts</ToggleButton>
-                        <ToggleButton x:Name="PresetLegal" Tag="Legal" Style="{StaticResource Tile}" MinHeight="86"
-                                      local:Ui.Icon="&#xE8A5;" local:Ui.Accent="{StaticResource Blue}">Legal Papers</ToggleButton>
-                        <ToggleButton x:Name="PresetPhotos" Tag="Photos" Style="{StaticResource Tile}" MinHeight="86"
-                                      local:Ui.Icon="&#xE8B9;" local:Ui.Accent="{StaticResource Orange}">Photos</ToggleButton>
-                        <ToggleButton x:Name="PresetMine" Tag="Mine" Style="{StaticResource Tile}" MinHeight="86"
-                                      local:Ui.Icon="&#xE734;" local:Ui.Accent="{StaticResource Green}">My Preset</ToggleButton>
+                        <ToggleButton x:Name="PresetLetters" Tag="Letters" Style="{StaticResource Tile}"
+                                      local:Ui.Icon="&#xE8A5;">Letters &amp; Mail</ToggleButton>
+                        <ToggleButton x:Name="PresetColorDocs" Tag="ColorDocs" Style="{StaticResource Tile}"
+                                      local:Ui.Icon="&#xE790;">Color Documents</ToggleButton>
+                        <ToggleButton x:Name="PresetReceipts" Tag="Receipts" Style="{StaticResource Tile}"
+                                      local:Ui.Icon="&#xE8EF;">Receipts</ToggleButton>
+                        <ToggleButton x:Name="PresetLegal" Tag="Legal" Style="{StaticResource Tile}"
+                                      local:Ui.Icon="&#xE8A5;">Legal Papers</ToggleButton>
+                        <ToggleButton x:Name="PresetPhotos" Tag="Photos" Style="{StaticResource Tile}"
+                                      local:Ui.Icon="&#xE8B9;">Photos</ToggleButton>
+                        <ToggleButton x:Name="PresetMine" Tag="Mine" Style="{StaticResource Tile}"
+                                      local:Ui.Icon="&#xE734;">My Preset</ToggleButton>
                     </UniformGrid>
                 </Grid>
             </Border>
@@ -108,11 +106,9 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Source"/>
                             <UniformGrid Columns="2">
-                                <RadioButton x:Name="FeederSource" GroupName="Source" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE8A5;" local:Ui.Accent="{StaticResource Indigo}"
+                                <RadioButton x:Name="FeederSource" GroupName="Source" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Stack of pages">Feeder</RadioButton>
-                                <RadioButton x:Name="FlatbedSource" GroupName="Source" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE7C3;" local:Ui.Accent="{StaticResource Indigo}"
+                                <RadioButton x:Name="FlatbedSource" GroupName="Source" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="One page on the glass">Flatbed</RadioButton>
                             </UniformGrid>
                         </StackPanel>
@@ -122,11 +118,9 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Sides"/>
                             <UniformGrid Columns="2">
-                                <RadioButton x:Name="OneSided" GroupName="Sides" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE7C3;" local:Ui.Accent="{StaticResource Sky}"
+                                <RadioButton x:Name="OneSided" GroupName="Sides" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Front only">One-Sided</RadioButton>
-                                <RadioButton x:Name="TwoSided" GroupName="Sides" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE8C8;" local:Ui.Accent="{StaticResource Sky}"
+                                <RadioButton x:Name="TwoSided" GroupName="Sides" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Front and back">Two-Sided</RadioButton>
                             </UniformGrid>
                         </StackPanel>
@@ -136,14 +130,11 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Color"/>
                             <UniformGrid Columns="3">
-                                <RadioButton x:Name="ColorMode" GroupName="Color" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE790;" local:Ui.Accent="{StaticResource Pink}"
+                                <RadioButton x:Name="ColorMode" GroupName="Color" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Photos, forms">Color</RadioButton>
-                                <RadioButton x:Name="GrayMode" GroupName="Color" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE706;" local:Ui.Accent="{StaticResource Violet}"
+                                <RadioButton x:Name="GrayMode" GroupName="Color" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Shades of gray">Grayscale</RadioButton>
-                                <RadioButton x:Name="BwMode" GroupName="Color" Style="{StaticResource Tile}"
-                                             local:Ui.Icon="&#xE8D2;" local:Ui.Accent="{StaticResource Slate}"
+                                <RadioButton x:Name="BwMode" GroupName="Color" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Text, smallest file">Black &amp; White</RadioButton>
                             </UniformGrid>
                         </StackPanel>
@@ -153,22 +144,17 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Resolution &amp; paper"/>
                             <UniformGrid Columns="3">
-                                <RadioButton x:Name="Dpi200" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="78"
-                                             local:Ui.Icon="&#xE8B9;" local:Ui.Accent="{StaticResource Teal}"
+                                <RadioButton x:Name="Dpi200" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Fast">200 dpi</RadioButton>
-                                <RadioButton x:Name="Dpi300" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="78"
-                                             local:Ui.Icon="&#xE8B9;" local:Ui.Accent="{StaticResource Teal}"
+                                <RadioButton x:Name="Dpi300" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Recommended">300 dpi</RadioButton>
-                                <RadioButton x:Name="Dpi600" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="78"
-                                             local:Ui.Icon="&#xE8B9;" local:Ui.Accent="{StaticResource Teal}"
+                                <RadioButton x:Name="Dpi600" GroupName="Dpi" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Fine detail">600 dpi</RadioButton>
                             </UniformGrid>
                             <UniformGrid Columns="2">
-                                <RadioButton x:Name="Letter" GroupName="Paper" Style="{StaticResource Tile}" MinHeight="70"
-                                             local:Ui.Icon="&#xE7C3;" local:Ui.Accent="{StaticResource Blue}"
+                                <RadioButton x:Name="Letter" GroupName="Paper" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="8.5 × 11 in">Letter</RadioButton>
-                                <RadioButton x:Name="Legal" GroupName="Paper" Style="{StaticResource Tile}" MinHeight="70"
-                                             local:Ui.Icon="&#xE8A5;" local:Ui.Accent="{StaticResource Blue}"
+                                <RadioButton x:Name="Legal" GroupName="Paper" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="8.5 × 14 in">Legal</RadioButton>
                             </UniformGrid>
                         </StackPanel>
@@ -176,27 +162,24 @@
 
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Clean up  (click to turn on/off)"/>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Clean up"/>
                             <UniformGrid Columns="3">
                                 <ToggleButton x:Name="SkipBlank" Style="{StaticResource Tile}"
-                                              local:Ui.Icon="&#xE894;" local:Ui.Accent="{StaticResource Orange}"
+                                              local:Ui.Icon="&#xE894;"
                                               local:Ui.Subtitle="Drop empty backs">Skip Blanks</ToggleButton>
                                 <ToggleButton x:Name="Deskew" Style="{StaticResource Tile}"
-                                              local:Ui.Icon="&#xE7AD;" local:Ui.Accent="{StaticResource Amber}"
+                                              local:Ui.Icon="&#xE7AD;"
                                               local:Ui.Subtitle="Fix crooked pages">Straighten</ToggleButton>
                                 <ToggleButton x:Name="Ocr" Style="{StaticResource Tile}"
-                                              local:Ui.Icon="&#xE721;" local:Ui.Accent="{StaticResource Green}"
+                                              local:Ui.Icon="&#xE721;"
                                               local:Ui.Subtitle="Searchable text">OCR</ToggleButton>
                             </UniformGrid>
-                            <UniformGrid x:Name="BlankRow" Columns="3">
-                                <RadioButton x:Name="BlankGentle" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="70"
-                                             local:Ui.Icon="&#xE894;" local:Ui.Accent="{StaticResource Orange}"
+                            <UniformGrid x:Name="BlankRow" Columns="3" Visibility="Collapsed">
+                                <RadioButton x:Name="BlankGentle" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Keep light pages">Gentle</RadioButton>
-                                <RadioButton x:Name="BlankNormal" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="70"
-                                             local:Ui.Icon="&#xE894;" local:Ui.Accent="{StaticResource Orange}"
+                                <RadioButton x:Name="BlankNormal" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Typical blanks">Normal</RadioButton>
-                                <RadioButton x:Name="BlankStrict" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="70"
-                                             local:Ui.Icon="&#xE894;" local:Ui.Accent="{StaticResource Orange}"
+                                <RadioButton x:Name="BlankStrict" GroupName="Blank" Style="{StaticResource Tile}" MinHeight="56"
                                              local:Ui.Subtitle="Drop more pages">Strict</RadioButton>
                             </UniformGrid>
                         </StackPanel>
@@ -262,7 +245,7 @@
                             <TextBlock Text="Folder" Width="80" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                             <TextBox x:Name="FolderBox" Grid.Column="1" Style="{StaticResource BigTextBox}"/>
                             <Button Grid.Column="2" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE8B7;"
-                                    local:Ui.Accent="{StaticResource Violet}" Click="Browse_Click">Browse…</Button>
+                                    local:Ui.Accent="{StaticResource Indigo}" Click="Browse_Click">Browse…</Button>
                             <Button Grid.Column="3" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE838;"
                                     local:Ui.Accent="{StaticResource Indigo}" Click="OpenFolder_Click">Open</Button>
                         </Grid>
@@ -284,10 +267,10 @@
                             <!-- Moves under the file name when the window is narrow -->
                             <StackPanel x:Name="SaveToggles" Grid.Column="3" Orientation="Horizontal">
                                 <ToggleButton x:Name="AutoSave" Style="{StaticResource Tile}" MinHeight="48" Width="150" Margin="4"
-                                              local:Ui.Icon="&#xE74E;" local:Ui.Accent="{StaticResource Blue}"
+                                              local:Ui.Icon="&#xE74E;"
                                               ToolTip="Save the PDF automatically as soon as the feeder is empty">Auto-save</ToggleButton>
                                 <ToggleButton x:Name="OpenAfter" Style="{StaticResource Tile}" MinHeight="48" Width="150" Margin="4"
-                                              local:Ui.Icon="&#xE8E5;" local:Ui.Accent="{StaticResource Indigo}"
+                                              local:Ui.Icon="&#xE8E5;"
                                               ToolTip="Open the PDF after saving it">Open after</ToggleButton>
                             </StackPanel>
                         </Grid>
@@ -310,19 +293,19 @@
                             <!-- Buttons wrap onto a second line when there isn't room for them all -->
                             <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button x:Name="AddFilesBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE8B5;"
-                                        local:Ui.Accent="{StaticResource Teal}" Click="AddFiles_Click"
+                                        local:Ui.Accent="{StaticResource Indigo}" Click="AddFiles_Click"
                                         ToolTip="Add images or PDF pages. You can also drop files on the window.">Add files</Button>
                                 <Button x:Name="ViewPageBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE71E;"
-                                        local:Ui.Accent="{StaticResource Violet}" Click="ViewPage_Click"
+                                        local:Ui.Accent="{StaticResource Indigo}" Click="ViewPage_Click"
                                         ToolTip="See the page full-size (or double-click a page)">View large</Button>
                                 <Button x:Name="MoveLeftBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE76B;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="MoveLeft_Click" ToolTip="Move page earlier">Earlier</Button>
+                                        local:Ui.Accent="{StaticResource Indigo}" Click="MoveLeft_Click" ToolTip="Move page earlier">Earlier</Button>
                                 <Button x:Name="MoveRightBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE76C;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="MoveRight_Click" ToolTip="Move page later">Later</Button>
+                                        local:Ui.Accent="{StaticResource Indigo}" Click="MoveRight_Click" ToolTip="Move page later">Later</Button>
                                 <Button x:Name="RotateLeftBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE7AD;"
-                                        local:Ui.Accent="{StaticResource Amber}" Click="RotateLeft_Click">Rotate ⟲</Button>
+                                        local:Ui.Accent="{StaticResource Indigo}" Click="RotateLeft_Click">Rotate ⟲</Button>
                                 <Button x:Name="RotateRightBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE7AD;"
-                                        local:Ui.Accent="{StaticResource Amber}" Click="RotateRight_Click">Rotate ⟳</Button>
+                                        local:Ui.Accent="{StaticResource Indigo}" Click="RotateRight_Click">Rotate ⟳</Button>
                                 <Button x:Name="DeletePageBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE74D;"
                                         local:Ui.Accent="{StaticResource Rose}" Click="DeletePage_Click">Delete page</Button>
                             </WrapPanel>
@@ -353,8 +336,8 @@
                                                         <Setter TargetName="bd" Property="Background" Value="#E0E7FF"/>
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="bd" Property="BorderBrush" Value="#8B5CF6"/>
-                                                        <Setter TargetName="bd" Property="Background" Value="#EDE9FE"/>
+                                                        <Setter TargetName="bd" Property="BorderBrush" Value="#4F46E5"/>
+                                                        <Setter TargetName="bd" Property="Background" Value="#EEF2FF"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -454,9 +437,9 @@
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Ready"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="OpenLastBtn" Style="{StaticResource PillButton}" MinHeight="40" Visibility="Collapsed"
-                            local:Ui.Icon="&#xE8E5;" local:Ui.Accent="{StaticResource Blue}" Click="OpenLast_Click">Open last PDF</Button>
+                            local:Ui.Icon="&#xE8E5;" local:Ui.Accent="{StaticResource Indigo}" Click="OpenLast_Click">Open last PDF</Button>
                     <ProgressBar x:Name="Progress" Width="260" Height="10" Margin="12,0,0,0" Visibility="Collapsed"
-                                 Foreground="#8B5CF6" Background="#EDE9FE" BorderThickness="0"/>
+                                 Foreground="#4F46E5" Background="#E0E7FF" BorderThickness="0"/>
                 </StackPanel>
             </Grid>
         </Border>

@@ -282,8 +282,8 @@ public partial class MainWindow : Window
         if (PresetGrid == null) return; // still loading
         ReadSettingsFromUi();
         bool flatbed = _settings.Source == "Flatbed";
-        SidesCard.IsEnabled = !flatbed;
-        BlankRow.IsEnabled = _settings.SkipBlank;
+        SidesCard.Visibility = flatbed ? Visibility.Collapsed : Visibility.Visible;
+        BlankRow.Visibility = _settings.SkipBlank ? Visibility.Visible : Visibility.Collapsed;
         EmptyHint.Text = flatbed
             ? "Place one page face-down on the scanner glass"
             : "Put your pages face-up in the document feeder";
