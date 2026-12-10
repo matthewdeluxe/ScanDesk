@@ -5,33 +5,32 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         SizeToContent="WidthAndHeight" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         FontFamily="{StaticResource UiFont}" KeyDown="Window_KeyDown">
-    <Border Margin="24" CornerRadius="24" Background="White" Width="560" Effect="{StaticResource HoverShadow}">
+    <Border Margin="24" CornerRadius="10" Background="White" Width="440" BorderBrush="{StaticResource Line}" BorderThickness="1" Effect="{StaticResource HoverShadow}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="10"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Border x:Name="TopStripe" CornerRadius="24,24,0,0" Background="{StaticResource HeaderGradient}"/>
-            <Grid Grid.Row="1" Margin="30,26,30,10">
+            <Border x:Name="TopStripe" CornerRadius="10,10,0,0" Background="{StaticResource HeaderGradient}"/>
+            <Grid Grid.Row="1" Margin="20,18,20,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border x:Name="IconCircle" Width="64" Height="64" CornerRadius="32" VerticalAlignment="Top">
-                    <TextBlock x:Name="IconGlyph" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="White"
+                <Border x:Name="IconCircle" Width="36" Height="36" CornerRadius="18" VerticalAlignment="Top">
+                    <TextBlock x:Name="IconGlyph" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="20,2,0,0">
-                    <TextBlock x:Name="TitleText" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="MessageText" FontSize="15.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="MessageText" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </Grid>
-            <UniformGrid Grid.Row="2" Columns="2" Margin="24,12,24,24">
-                <Button x:Name="NoBtn" Style="{StaticResource BigButton}" MinHeight="64" FontSize="18"
-                        local:Ui.Accent="#94A3B8" Click="No_Click"/>
-                <Button x:Name="YesBtn" Style="{StaticResource BigButton}" MinHeight="64" FontSize="18" Click="Yes_Click"/>
-            </UniformGrid>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,8,16,16">
+                <Button x:Name="NoBtn" Style="{StaticResource PillButton}" MinHeight="32" MinWidth="88" Click="No_Click"/>
+                <Button x:Name="YesBtn" Style="{StaticResource BigButton}" MinHeight="32" MinWidth="88" Margin="0" Click="Yes_Click"/>
+            </StackPanel>
         </Grid>
     </Border>
 </Window>

@@ -79,9 +79,10 @@ public partial class MainWindow : Window
         ApplySettingsToUi();
         RefreshPageUi();
 
-        // Any tile click updates the SCAN summary and which preset is lit.
-        SettingsPanel.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler((_, _) => OnSettingsChanged()));
-        SettingsPanel.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler((_, _) => OnSettingsChanged()));
+        // Any option click updates the summary and which preset is lit.
+        // Preset buttons are handled on their own, so a preset click is not applied twice.
+        SettingsPanel.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(Option_Toggled));
+        SettingsPanel.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(Option_Toggled));
         PresetGrid.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(PresetTile_Toggled));
         PresetGrid.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(PresetTile_Toggled));
         _bannerTimer.Tick += (_, _) => HideSavedBanner();
@@ -115,11 +116,9 @@ public partial class MainWindow : Window
             RootScale.ScaleX = RootScale.ScaleY = s;
         }
 
-        // Presets: one row of six on wide windows, two rows of three on narrower ones.
-        double contentWidth = ActualWidth / UiScale;
-        bool oneRow = contentWidth >= 1300;
-        PresetGrid.Rows = oneRow ? 1 : 0;
-        PresetGrid.Columns = oneRow ? 0 : 3;
+        // Presets live in the options column, two per row.
+        PresetGrid.Rows = 0;
+        PresetGrid.Columns = 2;
     }
 
     /// <summary>
@@ -130,11 +129,9 @@ public partial class MainWindow : Window
 
     private void UpdateBodyHeight()
     {
-        double presets = PresetCard.ActualHeight + PresetCard.Margin.Bottom;
-        double work = ActionGrid.ActualHeight + ActionGrid.Margin.Top + ActionGrid.Margin.Bottom
-                      + SaveCardMinimum() + 330;           // pages area never smaller than this
         double settings = SettingsStack.ActualHeight + 10;
-        double needed = presets + Math.Max(work, settings);
+        double work = 360;                                 // pages area never smaller than this
+        double needed = Math.Max(work, settings);
         double margins = Body.Margin.Top + Body.Margin.Bottom;   // Height excludes the margins
 
         // If everything fits, fill the window exactly (no scrollbar). If not, make the body tall
@@ -168,22 +165,18 @@ public partial class MainWindow : Window
         return null;
     }
 
-    // Height of the Save-to card; it gets taller when its toggles move to their own line.
-    private double SaveCardMinimum() => Grid.GetRow(SaveToggles) == 1 ? 300 : 210;
-
-    private void ArrangeActionButtons(bool stacked)
+    private void ArrangeActionButtons()
     {
-        // Stacked: SCAN across the top, Save PDF and Clear side by side underneath.
-        ActionCol0.Width = new GridLength(stacked ? 1 : 1.6, GridUnitType.Star);
-        ActionCol1.Width = new GridLength(stacked ? 1 : 1.2, GridUnitType.Star);
-        ActionCol2.Width = stacked ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        // Scan, Save PDF, and Clear stay in one row on the bottom bar.
+        ActionCol0.Width = GridLength.Auto;
+        ActionCol1.Width = GridLength.Auto;
+        ActionCol2.Width = GridLength.Auto;
         foreach (var b in new[] { ScanBtn, StopBtn })
         {
-            Grid.SetRow(b, 0); Grid.SetColumn(b, 0); Grid.SetColumnSpan(b, stacked ? 2 : 1);
+            Grid.SetRow(b, 0); Grid.SetColumn(b, 0); Grid.SetColumnSpan(b, 1);
         }
-        Grid.SetRow(SaveBtn, stacked ? 1 : 0); Grid.SetColumn(SaveBtn, stacked ? 0 : 1);
-        Grid.SetRow(ClearBtn, stacked ? 1 : 0); Grid.SetColumn(ClearBtn, stacked ? 1 : 2);
-        SaveBtn.MinHeight = ClearBtn.MinHeight = stacked ? 80 : 104;
+        Grid.SetRow(SaveBtn, 0); Grid.SetColumn(SaveBtn, 1); Grid.SetColumnSpan(SaveBtn, 1);
+        Grid.SetRow(ClearBtn, 0); Grid.SetColumn(ClearBtn, 2); Grid.SetColumnSpan(ClearBtn, 1);
     }
 
     /// <summary>Moves controls onto their own lines when the work area gets narrow.</summary>
@@ -191,14 +184,7 @@ public partial class MainWindow : Window
     {
         double w = e.NewSize.Width;
 
-        ArrangeActionButtons(stacked: w < 760);
-
-        // Auto-save / Open after: beside the file name when there's room, otherwise underneath it.
-        bool togglesBelow = w < 900;
-        Grid.SetRow(SaveToggles, togglesBelow ? 1 : 0);
-        Grid.SetColumn(SaveToggles, togglesBelow ? 1 : 3);
-        Grid.SetColumnSpan(SaveToggles, togglesBelow ? 3 : 1);
-        SaveToggles.HorizontalAlignment = togglesBelow ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+        ArrangeActionButtons();
 
         // "Saved!" banner buttons: beside the message, or underneath it.
         bool bannerStacked = w < 1050;
@@ -230,6 +216,12 @@ public partial class MainWindow : Window
     private bool _syncingPresets;
 
     /// <summary>Runs when a preset tile is toggled by mouse, keyboard or accessibility tools.</summary>
+    private void Option_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is ToggleButton { Tag: string }) return;
+        OnSettingsChanged();
+    }
+
     private void PresetTile_Toggled(object sender, RoutedEventArgs e)
     {
         if (_syncingPresets || e.OriginalSource is not ToggleButton tile || tile.Tag is not string key) return;
@@ -291,7 +283,7 @@ public partial class MainWindow : Window
             ? "Scans the page on the glass with the settings shown"
             : "Scans every page in the document feeder with the settings shown";
         var current = _settings.CurrentProfile;
-        Ui.SetSubtitle(ScanBtn, current.Summary);
+        ScanSummary.Text = current.Summary;
         if (!_applying) _settings.Save();
 
         _syncingPresets = true;
@@ -357,7 +349,7 @@ public partial class MainWindow : Window
         else if (choices.Any(c => c.Alternate != null))
             SetStatus($"Ready — {choices.Count} scanner(s). Press TWAIN if WIA does not scan.");
         else
-            SetStatus($"Ready — {choices.Count} scanner(s). Load the page and press SCAN.");
+            SetStatus($"Ready — {choices.Count} scanner(s). Load the page and press Scan.");
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadDevicesAsync();
