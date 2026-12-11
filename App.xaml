@@ -23,6 +23,10 @@
         <SolidColorBrush x:Key="Slate" Color="#3A3A3C"/>
         <SolidColorBrush x:Key="Indigo" Color="#007AFF"/>
         <SolidColorBrush x:Key="Track" Color="#E5E5EA"/>
+        <!-- Gray backdrop behind the scanned pages, like VueScan's preview area. -->
+        <SolidColorBrush x:Key="Canvas" Color="#DCDCE0"/>
+        <!-- Light gray band behind each options heading. -->
+        <SolidColorBrush x:Key="SectionBand" Color="#F2F2F7"/>
 
         <LinearGradientBrush x:Key="HeaderGradient" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#007AFF" Offset="0"/>
@@ -63,65 +67,6 @@
             <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="SnapsToDevicePixels" Value="True"/>
-        </Style>
-
-        <Style x:Key="CardTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-            <Setter Property="Margin" Value="2,8,0,4"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-
-        <!-- Gray track that holds a row of compact choices. -->
-        <Style x:Key="SegmentTrack" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Track}"/>
-            <Setter Property="CornerRadius" Value="7"/>
-            <Setter Property="Padding" Value="2"/>
-            <Setter Property="Margin" Value="0,0,0,2"/>
-            <Setter Property="SnapsToDevicePixels" Value="True"/>
-        </Style>
-
-        <!-- One segment inside a track. Checked segments turn white, the way a Mac segmented control does. -->
-        <Style x:Key="Tile" TargetType="ToggleButton">
-            <Setter Property="MinHeight" Value="26"/>
-            <Setter Property="Margin" Value="1"/>
-            <Setter Property="Padding" Value="6,3"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="bd" CornerRadius="5" Padding="{TemplateBinding Padding}" Background="Transparent">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <ContentPresenter x:Name="cp" HorizontalAlignment="Center"
-                                                  TextElement.FontSize="12.5" TextElement.FontWeight="SemiBold"
-                                                  TextElement.Foreground="{StaticResource Ink}"/>
-                                <TextBlock x:Name="sub" HorizontalAlignment="Center" FontSize="10" Margin="0,1,0,0"
-                                           Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap"
-                                           Text="{Binding (local:Ui.Subtitle), RelativeSource={RelativeSource TemplatedParent}}"/>
-                            </StackPanel>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#66FFFFFF"/>
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="White"/>
-                                <Setter TargetName="bd" Property="Effect" Value="{StaticResource ChipShadow}"/>
-                                <Setter TargetName="cp" Property="TextElement.Foreground" Value="{StaticResource Ink}"/>
-                            </Trigger>
-                            <Trigger Property="local:Ui.Subtitle" Value="">
-                                <Setter TargetName="sub" Property="Visibility" Value="Collapsed"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Filled action, used for Scan, Stop, and the confirm dialog. -->
@@ -219,41 +164,6 @@
             </Setter>
         </Style>
 
-        <!-- Small toolbar switch. Filled blue while it is on. -->
-        <Style x:Key="HeaderToggle" TargetType="ToggleButton">
-            <Setter Property="MinHeight" Value="28"/>
-            <Setter Property="Margin" Value="8,0,0,0"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="bd" CornerRadius="6" BorderThickness="1" BorderBrush="#C6C6C8"
-                                Background="#FBFBFD" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              TextElement.Foreground="{StaticResource Ink}"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Sky}"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Sky}"/>
-                                <Setter TargetName="cp" Property="TextElement.Foreground" Value="White"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style TargetType="ScrollBar">
             <Style.Triggers>
                 <Trigger Property="Orientation" Value="Vertical">
@@ -294,6 +204,230 @@
                     </Setter>
                 </Trigger>
             </Style.Triggers>
+        </Style>
+
+        <!-- ===== VueScan-style options panel: headings that fold, and "Label:  [dropdown]" rows ===== -->
+
+        <!-- Heading for a group of options. Click it to fold the group away. -->
+        <Style x:Key="OptionSection" TargetType="Expander">
+            <Setter Property="IsExpanded" Value="True"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <DockPanel>
+                            <ToggleButton DockPanel.Dock="Top" Focusable="True" Cursor="Hand"
+                                          FocusVisualStyle="{x:Null}"
+                                          Content="{TemplateBinding Header}"
+                                          IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="band" Background="{StaticResource SectionBand}" CornerRadius="5" Padding="6,4">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path x:Name="arrow" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                                                      Data="M 1,2 L 7,2 L 4,6 Z" Fill="{StaticResource Muted}" Stretch="None"
+                                                      RenderTransformOrigin="0.5,0.5">
+                                                    <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
+                                                </Path>
+                                                <ContentPresenter TextElement.FontSize="12.5" TextElement.FontWeight="SemiBold"
+                                                                  TextElement.Foreground="{StaticResource Ink}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="False">
+                                                <Setter TargetName="arrow" Property="RenderTransform">
+                                                    <Setter.Value><RotateTransform Angle="-90"/></Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="band" Property="Background" Value="#EAEAEF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="body" Margin="0,6,0,6" Visibility="Collapsed"/>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="body" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Left-hand label of an option row, right-aligned with a colon, like a Mac form. -->
+        <Style x:Key="OptionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <!-- One "Label:  [control]" row. Column 0 is the label, column 1 the control. -->
+        <Style x:Key="OptionRow" TargetType="Grid">
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <!-- Item in a dropdown's menu: blue highlight with white text, like a Mac menu. -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="bd" CornerRadius="4" Margin="4,1" Padding="{TemplateBinding Padding}" Background="Transparent">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="check" FontFamily="{StaticResource IconFont}" Text="&#xE73E;" FontSize="10"
+                                           VerticalAlignment="Center" Visibility="Hidden" Foreground="{TemplateBinding Foreground}"/>
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Sky}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Mac-style pop-up button: white, hairline border, up/down chevrons on the right. -->
+        <Style x:Key="PopupBox" TargetType="ComboBox">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="toggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="bd" CornerRadius="6" BorderThickness="1" BorderBrush="#C6C6C8"
+                                                Background="White" Effect="{StaticResource ChipShadow}">
+                                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0"
+                                                  Stroke="{StaticResource Muted}" StrokeThickness="1.4" StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                  Data="M 0,4 L 3,1 L 6,4 M 0,8 L 3,11 L 6,8"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="#F7F7F9"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="#EFEFF4"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="content" IsHitTestVisible="False" Margin="9,0,26,0"
+                                              VerticalAlignment="Center" HorizontalAlignment="Left"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                            <Border x:Name="focusRing" CornerRadius="6" BorderThickness="2" BorderBrush="{StaticResource Sky}"
+                                    Margin="-2" Opacity="0.5" Visibility="Collapsed" IsHitTestVisible="False"/>
+                            <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" Placement="Bottom"
+                                   VerticalOffset="2" PopupAnimation="Fade"
+                                   IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                <Border Margin="0,0,8,8" CornerRadius="7" BorderThickness="1" BorderBrush="#D2D2D7"
+                                        Background="#FAFAFC" Padding="0,4" Effect="{StaticResource HoverShadow}"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="focusRing" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Mac-style check box: rounded square that fills blue with a white tick. -->
+        <Style x:Key="OptionCheck" TargetType="CheckBox">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="box" Width="15" Height="15" CornerRadius="4" BorderThickness="1"
+                                    BorderBrush="#B8B8BD" Background="White" VerticalAlignment="Center">
+                                <TextBlock x:Name="tick" FontFamily="{StaticResource IconFont}" Text="&#xE73E;" FontSize="10"
+                                           FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" Visibility="Hidden"/>
+                            </Border>
+                            <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="box" Property="Background" Value="{StaticResource Sky}"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Sky}"/>
+                                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Sky}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Small square tool button under the preview (rotate, move, delete), icon with tooltip. -->
+        <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="MinWidth" Value="30"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="8,1"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="FontWeight" Value="Normal"/>
         </Style>
 
         <Style x:Key="BigTextBox" TargetType="TextBox">
