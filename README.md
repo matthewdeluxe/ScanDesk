@@ -21,7 +21,7 @@ There are two versions:
 | Requires | Windows 10 or 11, x64 | macOS 26 Tahoe or later |
 | App icon | `Assets/ScanDesk.ico` | `macOS/ScanDesk/AppIcon.icon` (Icon Composer, Liquid Glass) |
 
-Both follow the same flow and have the same options: feeder or flatbed, one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving. Either app can add images or PDFs to the page list. The Windows version also has a Preset dropdown and a choice of how aggressively blank pages are skipped.
+Both follow the same flow, layout, wording and colors, and have the same options: a Preset menu (including your own), feeder or flatbed, one- or two-sided, paper size, color mode, resolution, skip blank pages (Off, Gentle, Normal or Strict), straighten, OCR, save folder, file name, auto save and open after saving. Either app can add images or PDFs to the page list. Only the Windows version has a full-size page preview (View large), a "Saved" banner and a TWAIN switch; only the Mac version can import from an iPhone or iPad.
 
 # Windows
 
@@ -109,26 +109,27 @@ dotnet publish -c Release -r win-x64 --self-contained -o publish
 
 There are no screenshots of the Mac app yet, because they need to be taken on a Mac.
 
-A native SwiftUI app in [`macOS/`](macOS). It keeps the Windows version's look (its colors, big tiles and big buttons) and builds it on Apple's Liquid Glass design for macOS 26:
+A native SwiftUI app in [`macOS/`](macOS). It has the same VueScan-like layout and Apple system colors as Windows 2.1, built on Apple's Liquid Glass design for macOS 26:
 
-- **Big colored tiles** for every option in the sidebar, in the Windows palette (sky, pink, violet, slate, teal, blue, orange, amber, green). A chosen tile fills with its color and shows a checkmark. The sidebar itself is a floating Liquid Glass panel, and the tiles inside it use solid color, because Apple advises against stacking glass on glass.
-- **Big SCAN, Save PDF and Clear buttons** float in tinted glass at the bottom of the window, in the Windows button colors (green, blue-indigo, rose). SCAN turns into an orange STOP while scanning, and the two morph into each other.
-- **The Windows header gradient** (indigo → purple → pink → orange) washes softly across the top of the page area and shows through the glass sidebar and toolbar. The sidebar shows the app icon, name and tagline, as the Windows header did.
-- **Pages sit on white cards** with violet selection, like the Windows page list. They're the content layer, so they stay solid and easy to read.
-- **The toolbar** keeps just the page tools (move, rotate, delete, add files), grouped into glass capsules.
-- **Light and dark mode** are both supported. With Reduce Transparency or Increase Contrast turned on, macOS replaces the glass with solid colors automatically.
+- **Options panel on the left** with headings you can click to fold away (**Source**, **Quality**, **Clean up**, **Output**). Under each heading, every option is a row with its name on the left and a pop-up menu on the right (Scanner, Preset, Source, Sides, Paper, Color, Resolution, Skip blanks), plus check boxes for Straighten, OCR, Auto save and Open after. The same rows, order and wording as Windows. The sidebar itself is a floating Liquid Glass panel; the headings and controls inside it are solid, because Apple advises against stacking glass on glass.
+- **Preset** shows the preset that matches your options, or *Custom* when none does. **Save mine** saves the current options as My Preset. The Sides row hides for the flatbed.
+- **Pages sit on a gray preview area** with a *Pages* strip and **Add files** above it and the page tools (Earlier, Later, Rotate ⟲, Rotate ⟳, Delete page) in a bar underneath. The chosen page gets a blue outline. This is the content layer, so it stays solid.
+- **Scan is the blue button** at the bottom left, next to plain **Save PDF** and **Clear**, with a line that shows what you'll get (for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"*) and the status. They float in Liquid Glass. Scan turns into a red **Stop** while scanning.
+- **Colors** come from `macOS/ScanDesk/Palette.swift`, which mirrors the Windows `App.xaml` (system blue #007AFF, green #34C759, red #FF3B30, gray window #E8E8ED, preview #DCDCE0).
+- **Light and dark mode** are both supported (Windows is light only, so the Mac picks matching dark grays). With Reduce Transparency or Increase Contrast turned on, macOS replaces the glass with solid colors automatically.
 
 ## Features
 
 - Finds USB, shared and network (AirScan/eSCL, Bonjour) scanners through Apple's Image Capture. No vendor driver is needed for most AirScan scanners.
 - Document feeder (with duplex if the scanner supports it) or flatbed
-- Skips blank pages, straightens crooked pages, and can make the PDF searchable with Apple's Vision text recognition
-- Click, ⌘-click and ⇧-click to select pages; drag to reorder; rotate, move and delete from the toolbar, the Page menu or a right-click
+- **Presets:** *Letters & Mail*, *Color Documents*, *Receipts*, *Legal Papers*, *Photos*, plus **My Preset**. The same presets as Windows.
+- Skips blank pages at **Gentle**, **Normal** or **Strict** (or Off), straightens crooked pages, and can make the PDF searchable with Apple's Vision text recognition
+- Click, ⌘-click and ⇧-click to select pages; drag to reorder; rotate, move and delete with the buttons under the pages, the Page menu or a right-click
 - **Import from iPhone or iPad** (File menu): scan a document or take a photo with your phone's camera through Continuity Camera
 - Drop images or PDFs onto the window, or use File ▸ Add Images or PDFs… (⌘O), to add pages
 - PDFs are written to a temporary file first, so a failed save never leaves a broken PDF behind
 - Asks before closing or quitting with unsaved pages
-- Remembers the last scanner, save folder and options (in the app's preferences)
+- Remembers the last scanner, save folder, options and My Preset (in the app's preferences)
 - Default save folder: `~/Documents/Scans`
 
 Keyboard shortcuts: Scan ⌘R, Stop ⌘., Save PDF ⌘S, Rotate ⌘[ / ⌘], Move earlier/later ⌥⌘← / ⌥⌘→, Delete ⌘⌫.
@@ -158,17 +159,17 @@ The app isn't sandboxed (so it can save straight into any folder you pick, like 
 | Path | Purpose |
 | --- | --- |
 | `macOS/ScanDesk/ScanDeskApp.swift` | App, window, menu commands, unsaved-pages prompt |
-| `macOS/ScanDesk/ContentView.swift` | Window layout and toolbar |
-| `macOS/ScanDesk/SidebarView.swift` | Scanner and option controls |
-| `macOS/ScanDesk/PagesView.swift` | Page grid, selection, drag to reorder, drop and iPhone import |
-| `macOS/ScanDesk/StatusBar.swift` | Floating glass status line and big SCAN / Save PDF / Clear buttons |
-| `macOS/ScanDesk/Tiles.swift` | Colored option tiles and big glass action buttons |
-| `macOS/ScanDesk/Palette.swift` | The Windows color palette |
+| `macOS/ScanDesk/ContentView.swift` | Window layout |
+| `macOS/ScanDesk/SidebarView.swift` | Options panel: scanner, preset and option rows |
+| `macOS/ScanDesk/PagesView.swift` | Preview area and page tools, selection, drag to reorder, drop and iPhone import |
+| `macOS/ScanDesk/StatusBar.swift` | Floating glass Scan / Save PDF / Clear buttons, summary and status line |
+| `macOS/ScanDesk/Tiles.swift` | Folding option sections and labeled option rows |
+| `macOS/ScanDesk/Palette.swift` | The Windows color palette (mirrors `App.xaml`) |
 | `macOS/ScanDesk/ScanModel.swift` | App state and actions (the equivalent of `MainWindow.xaml.cs`) |
 | `macOS/ScanDesk/ScannerService.swift` | Scanner discovery and scanning with ImageCaptureCore |
 | `macOS/ScanDesk/PageProcessing.swift` | Blank-page detection, straightening, rotation, thumbnails, importing |
 | `macOS/ScanDesk/PDFWriter.swift` | PDF export with the invisible OCR text layer |
-| `macOS/ScanDesk/Settings.swift` | Saved options |
+| `macOS/ScanDesk/Settings.swift` | Saved options, presets and blank-page levels |
 | `macOS/ScanDesk/AppIcon.icon` | App icon in Apple's Icon Composer format: a light gray background with the page, text, light beam, scanner and light bar as separate layers so macOS can add Liquid Glass, dark and tinted looks. Open it with Xcode ▸ Open Developer Tool ▸ Icon Composer to adjust it. |
 
 ## App icon

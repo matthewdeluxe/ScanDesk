@@ -1,40 +1,43 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The page area, like the Windows version's Pages panel: a white card on the gray window, with
-/// the page tools along its top and the pages below. This is the content layer, so it stays solid
-/// (no glass); glass is reserved for the toolbar, sidebar and bottom buttons that float above it.
+/// The preview area, like the Windows version (and VueScan): a panel with a "Pages" strip on top,
+/// the scanned pages on a gray canvas, and the page tools in a bar underneath. This is the
+/// content layer, so it stays solid (no glass); glass is reserved for the sidebar and the
+/// bottom buttons that float above it.
 struct PagesView: View {
     @Bindable var model: ScanModel
     let addFiles: () -> Void
     @State private var anchor: ScannedPage.ID?
     @State private var dropTargeted = false
 
-    private let columns = [GridItem(.adaptive(minimum: 170, maximum: 200), spacing: 12)]
+    private let columns = [GridItem(.adaptive(minimum: 182, maximum: 200), spacing: 6)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            Group {
+        VStack(spacing: 0) {
+            titleStrip
+            Divider().overlay(Palette.line)
+            ZStack {
+                Palette.canvas
                 if model.pages.isEmpty {
                     emptyState
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     grid
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider().overlay(Palette.line)
+            toolBar
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Palette.card, in: .rect(cornerRadius: 8))
+        .background(Palette.card)
+        .clipShape(.rect(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(dropTargeted ? AnyShapeStyle(.tint) : AnyShapeStyle(Palette.line),
                               style: dropTargeted ? StrokeStyle(lineWidth: 2, dash: [8, 5]) : StrokeStyle(lineWidth: 1))
                 .allowsHitTesting(false)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .padding(.top, 10)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -51,34 +54,37 @@ struct PagesView: View {
         .onDeleteCommand { model.deleteSelection() }
     }
 
-    /// "Pages" and the page tools, with the same names as the Windows buttons.
-    private var header: some View {
-        HStack(alignment: .center, spacing: 16) {
+    /// "Pages" and Add files, on a light gray strip.
+    private var titleStrip: some View {
+        HStack {
             Text("Pages")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.muted)
-            Spacer(minLength: 0)
-            ViewThatFits(in: .horizontal) {
-                tools(labels: true)
-                tools(labels: false)
-            }
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+            Spacer(minLength: 8)
+            Button("Add files", systemImage: "plus") { addFiles() }
+                .help("Add images or PDF pages. You can also drop files on the window.")
+                .disabled(model.isBusy)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Palette.sectionBand)
     }
 
-    @ViewBuilder
-    private func tools(labels: Bool) -> some View {
-        if labels {
+    /// The page tools under the preview, the way VueScan puts its page buttons below its preview.
+    /// Same names as the Windows buttons; icons only when the window is too narrow for words.
+    private var toolBar: some View {
+        ViewThatFits(in: .horizontal) {
             toolButtons.labelStyle(.titleAndIcon)
-        } else {
             toolButtons.labelStyle(.iconOnly)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Palette.sectionBand)
     }
 
     private var toolButtons: some View {
         HStack(spacing: 6) {
-            Button("Add files", systemImage: "plus") { addFiles() }
-                .help("Add images or PDF pages. You can also drop files on the window.")
-                .disabled(model.isBusy)
             Button("Earlier", systemImage: "chevron.left") { model.moveSelection(by: -1) }
                 .help("Move page earlier")
                 .disabled(!model.canMoveSelection)
@@ -96,7 +102,6 @@ struct PagesView: View {
                 .help("Delete the selected pages")
                 .disabled(!model.canEditSelection)
         }
-        .buttonStyle(.bordered)
         .fixedSize()
     }
 
@@ -117,7 +122,7 @@ struct PagesView: View {
                         }
                 }
             }
-            .padding(.vertical, 4)
+            .padding(6)
             .animation(.snappy, value: model.pages)
         }
         .contentShape(.rect)
@@ -140,7 +145,7 @@ struct PagesView: View {
             Text("then press Scan. Scan again to add more pages to the same PDF.")
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.muted)
-            Text("You can also drop images or PDFs here, or use File ▸ Import from iPhone.")
+            Text("You can also drop images or PDFs here, or use File ▸ Import from iPhone or iPad.")
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
                 .padding(.top, 8)
@@ -200,18 +205,19 @@ private struct PageTile: View {
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
                 .padding(4)
-                .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
-                .background(.white, in: .rect(cornerRadius: 6))
+                .frame(width: 170, height: 200)
+                .background(.white)
+                .shadow(color: .black.opacity(0.08), radius: 5, y: 1)
 
             Text("Page \(number)")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Palette.ink)
         }
-        // Light gray card like the Windows page list; blue outline when selected.
+        // Pages sit straight on the gray canvas; a blue outline and tint when selected.
         .padding(6)
         .background {
             RoundedRectangle(cornerRadius: 6)
-                .fill(isSelected ? Palette.pageTileSelected : hovering ? Palette.pageTileHover : Palette.pageTile)
+                .fill(isSelected ? Palette.blue.opacity(0.15) : hovering ? Color.white.opacity(0.2) : .clear)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 6)

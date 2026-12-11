@@ -1,79 +1,118 @@
 import SwiftUI
 
-/// The options column, laid out like the Windows version: presets, then each option as a compact
-/// row of segments. The sidebar itself is drawn by macOS as a floating Liquid Glass panel; the
-/// segments inside use solid color, not more glass.
+/// The options panel, laid out like the Windows version (and VueScan): headings you can fold
+/// away, and under each one a row per option with its name on the left and a pop-up menu or
+/// check box on the right. The sidebar itself is drawn by macOS as a floating Liquid Glass
+/// panel; the controls inside are the standard ones, not more glass.
 struct SidebarView: View {
     @Bindable var model: ScanModel
     @State private var choosingFolder = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 4) {
-                presets
-
-                SectionTitle(title: "Source")
-                SegmentTrack(columns: 2) {
-                    Segment(title: "Feeder", isOn: s.source == .feeder,
-                            help: "A stack of pages in the document feeder") { model.settings.source = .feeder }
-                    Segment(title: "Flatbed", isOn: s.source == .flatbed,
-                            help: "One page on the glass") { model.settings.source = .flatbed }
-                }
-
-                // Flatbed scans one side, so the Sides row is hidden, like on Windows.
-                if s.source == .feeder {
-                    SectionTitle(title: "Sides")
-                    SegmentTrack(columns: 2) {
-                        Segment(title: "One-sided", isOn: !s.twoSided, help: "Front of each page") { model.settings.twoSided = false }
-                        Segment(title: "Two-sided", isOn: s.twoSided, help: "Front and back") { model.settings.twoSided = true }
+            VStack(alignment: .leading, spacing: 6) {
+                OptionSection(title: "Source") {
+                    OptionRow(label: "Scanner") { scannerPicker }
+                    OptionRow(label: "Preset") { presetPicker }
+                    OptionRow(label: "Source") {
+                        Picker("Source", selection: $model.settings.source) {
+                            Text("Feeder").tag(ScanSource.feeder)
+                            Text("Flatbed").tag(ScanSource.flatbed)
+                        }
+                        .help(s.source == .feeder ? "A stack of pages in the document feeder" : "One page on the glass")
                     }
-                }
-
-                SectionTitle(title: "Color")
-                SegmentTrack(columns: 3) {
-                    Segment(title: "Color", isOn: s.colorMode == .color) { model.settings.colorMode = .color }
-                    Segment(title: "Gray", isOn: s.colorMode == .gray) { model.settings.colorMode = .gray }
-                    Segment(title: "B&W", isOn: s.colorMode == .blackAndWhite) { model.settings.colorMode = .blackAndWhite }
-                }
-
-                SectionTitle(title: "Resolution")
-                SegmentTrack(columns: 3) {
-                    Segment(title: "200", isOn: s.dpi == 200, help: "Faster scan") { model.settings.dpi = 200 }
-                    Segment(title: "300", isOn: s.dpi == 300, help: "A good default for documents") { model.settings.dpi = 300 }
-                    Segment(title: "600", isOn: s.dpi == 600, help: "Fine detail, larger files") { model.settings.dpi = 600 }
-                }
-
-                SectionTitle(title: "Paper")
-                SegmentTrack(columns: 2) {
-                    Segment(title: "Letter", isOn: s.paper == .letter, help: "8.5 × 11 in") { model.settings.paper = .letter }
-                    Segment(title: "Legal", isOn: s.paper == .legal, help: "8.5 × 14 in") { model.settings.paper = .legal }
-                }
-
-                SectionTitle(title: "Clean up")
-                SegmentTrack(columns: 3) {
-                    Segment(title: "Skip blanks", isOn: s.skipBlank,
-                            help: "Drop blank pages, including empty backs") { model.settings.skipBlank.toggle() }
-                    Segment(title: "Straighten", isOn: s.deskew, help: "Straighten crooked pages") { model.settings.deskew.toggle() }
-                    Segment(title: "OCR", isOn: s.ocr, help: "Add a searchable text layer") { model.settings.ocr.toggle() }
-                }
-                if s.skipBlank {
-                    SegmentTrack(columns: 3) {
-                        ForEach(BlankLevel.allCases) { level in
-                            Segment(title: level.title, isOn: s.blankSensitivity == level, help: level.detail) {
-                                model.settings.blankSensitivity = level
+                    // Flatbed scans one side, so the Sides row is hidden, like on Windows.
+                    if s.source == .feeder {
+                        OptionRow(label: "Sides") {
+                            Picker("Sides", selection: $model.settings.twoSided) {
+                                Text("One-sided").tag(false)
+                                Text("Two-sided").tag(true)
                             }
+                            .help(s.twoSided ? "Front and back" : "Front of each page")
                         }
                     }
-                    .padding(.top, 2)
+                    OptionRow(label: "Paper") {
+                        Picker("Paper", selection: $model.settings.paper) {
+                            Text("Letter (8.5 × 11 in)").tag(PaperSize.letter)
+                            Text("Legal (8.5 × 14 in)").tag(PaperSize.legal)
+                        }
+                    }
                 }
 
-                SectionTitle(title: "Output")
-                output
+                OptionSection(title: "Quality") {
+                    OptionRow(label: "Color") {
+                        Picker("Color", selection: $model.settings.colorMode) {
+                            Text("Color").tag(ColorMode.color)
+                            Text("Gray").tag(ColorMode.gray)
+                            Text("B&W").tag(ColorMode.blackAndWhite)
+                        }
+                    }
+                    OptionRow(label: "Resolution") {
+                        Picker("Resolution", selection: $model.settings.dpi) {
+                            Text("200 dpi").tag(200)
+                            Text("300 dpi").tag(300)
+                            Text("600 dpi").tag(600)
+                        }
+                        .help(dpiHelp)
+                    }
+                }
+
+                OptionSection(title: "Clean up") {
+                    OptionRow(label: "Skip blanks") {
+                        Picker("Skip blanks", selection: blankBinding) {
+                            Text("Off").tag(BlankLevel?.none)
+                            ForEach(BlankLevel.allCases) { Text($0.title).tag(Optional($0)) }
+                        }
+                        .help("Drop blank pages, including empty backs")
+                    }
+                    OptionRow {
+                        Toggle("Straighten", isOn: $model.settings.deskew)
+                            .help("Straighten crooked pages")
+                    }
+                    OptionRow {
+                        Toggle("OCR", isOn: $model.settings.ocr)
+                            .help("Add a searchable text layer")
+                    }
+                }
+
+                OptionSection(title: "Output") {
+                    OptionRow(label: "Folder") {
+                        TextField("Folder", text: $model.settings.saveFolder)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    OptionRow {
+                        HStack(spacing: 6) {
+                            Button("Browse…", systemImage: "folder") { choosingFolder = true }
+                                .help("Choose where to save your scans")
+                            Button("Open", systemImage: "arrow.up.forward.app") { model.revealSaveFolder() }
+                                .help("Open the folder in Finder")
+                        }
+                    }
+                    OptionRow(label: "File name") {
+                        HStack(spacing: 6) {
+                            TextField("File name", text: $model.fileName, prompt: Text("Scan date and time"))
+                                .textFieldStyle(.roundedBorder)
+                            Text(".pdf").foregroundStyle(Palette.muted)
+                        }
+                        .help("Leave blank to name the file by date and time")
+                    }
+                    OptionRow {
+                        Toggle("Auto save", isOn: $model.settings.autoSave)
+                            .help("Save the PDF automatically as soon as the feeder is empty")
+                    }
+                    OptionRow {
+                        Toggle("Open after", isOn: $model.settings.openAfterSave)
+                            .help("Open the PDF after saving it")
+                    }
+                }
             }
-            .padding(.horizontal, 14)
+            .pickerStyle(.menu)
+            .textFieldStyle(.roundedBorder)
+            .toggleStyle(.checkbox)
+            .font(.system(size: 12.5))
+            .padding(.horizontal, 10)
             .padding(.bottom, 16)
             .animation(.snappy(duration: 0.2), value: s.source)
-            .animation(.snappy(duration: 0.2), value: s.skipBlank)
         }
         .scrollIndicators(.automatic)
         .disabled(model.isBusy)
@@ -85,68 +124,83 @@ struct SidebarView: View {
 
     private var s: AppSettings { model.settings }
 
-    /// One-click presets, two per row. Any preset that matches the current options is shown as chosen.
-    private var presets: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                SectionTitle(title: "Presets")
-                Spacer()
-                Button("Save mine", systemImage: "square.and.arrow.down") { model.saveMyPreset() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .padding(.top, 8)
-                    .help("Save the current settings as your own preset")
-            }
-            SegmentTrack(columns: 2) {
-                let current = s.currentProfile
-                ForEach(Preset.allCases) { preset in
-                    let profile = preset.profile(myPreset: s.myPreset)
-                    Segment(title: preset.title, subtitle: profile?.short ?? "Not set yet",
-                            isOn: profile == current) { model.apply(preset) }
-                }
-            }
+    private var dpiHelp: String {
+        switch s.dpi {
+        case 200: "Faster scan"
+        case 600: "Fine detail, larger files"
+        default: "A good default for documents"
         }
     }
 
-    private var output: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Folder")
-                .font(.system(size: 12))
-                .foregroundStyle(Palette.muted)
-                .padding(.leading, 2)
-            TextField("Folder", text: $model.settings.saveFolder)
-                .labelsHidden()
-                .textFieldStyle(.roundedBorder)
-                .controlSize(.large)
-            HStack(spacing: 6) {
-                Button("Browse…", systemImage: "folder") { choosingFolder = true }
-                    .help("Choose where to save your scans")
-                Button("Open", systemImage: "arrow.up.forward.app") { model.revealSaveFolder() }
-                    .help("Open the folder in Finder")
+    private var scannerPicker: some View {
+        HStack(spacing: 4) {
+            Picker("Scanner", selection: deviceBinding) {
+                if model.scanner.scanners.isEmpty {
+                    Text(model.scanner.isSearching ? "Searching…" : "No scanner found").tag(String?.none)
+                }
+                ForEach(model.scanner.scanners) { s in
+                    Text("\(s.name) (\(s.connection))").tag(Optional(s.key))
+                }
             }
-            .buttonStyle(.bordered)
-            .padding(.bottom, 4)
+            .help("The scanner to use")
+            .disabled(model.scanner.scanners.isEmpty)
 
-            Text("File name")
-                .font(.system(size: 12))
-                .foregroundStyle(Palette.muted)
-                .padding(.leading, 2)
-            HStack(spacing: 6) {
-                TextField("File name", text: $model.fileName, prompt: Text("Scan date and time"))
-                    .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
-                    .controlSize(.large)
-                Text(".pdf").foregroundStyle(Palette.muted)
+            Button {
+                model.refreshScanners()
+            } label: {
+                if model.scanner.isSearching {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
             }
-            .help("Leave blank to name the file by date and time")
-            .padding(.bottom, 4)
-
-            SegmentTrack(columns: 2) {
-                Segment(title: "Auto save", isOn: s.autoSave,
-                        help: "Save the PDF automatically as soon as the feeder is empty") { model.settings.autoSave.toggle() }
-                Segment(title: "Open after", isOn: s.openAfterSave,
-                        help: "Open the PDF after saving it") { model.settings.openAfterSave.toggle() }
-            }
+            .labelStyle(.iconOnly)
+            .help("Look for scanners again")
+            .disabled(model.scanner.isSearching)
         }
+    }
+
+    /// One choice sets every option below. Shows the preset that matches the current options,
+    /// or "Custom" when none does, like Windows.
+    private var presetPicker: some View {
+        HStack(spacing: 4) {
+            Picker("Preset", selection: presetBinding) {
+                ForEach(Preset.allCases) { Text($0.title).tag(Optional($0)) }
+                if presetBinding.wrappedValue == nil {
+                    Text("Custom").tag(Preset?.none)
+                }
+            }
+            .help("One choice sets every option below")
+
+            Button("Save mine") { model.saveMyPreset() }
+                .help("Save the current settings as your own preset")
+        }
+    }
+
+    private var presetBinding: Binding<Preset?> {
+        Binding(
+            get: {
+                let current = s.currentProfile
+                return Preset.allCases.first { $0.profile(myPreset: s.myPreset) == current }
+            },
+            set: { if let preset = $0 { model.apply(preset) } })
+    }
+
+    /// Off, or how aggressively blank pages are skipped.
+    private var blankBinding: Binding<BlankLevel?> {
+        Binding(
+            get: { s.skipBlank ? s.blankSensitivity : nil },
+            set: { level in
+                if let level {
+                    model.settings.skipBlank = true
+                    model.settings.blankSensitivity = level
+                } else {
+                    model.settings.skipBlank = false
+                }
+            })
+    }
+
+    private var deviceBinding: Binding<String?> {
+        Binding(get: { model.selectedScanner?.key }, set: { model.settings.deviceKey = $0 })
     }
 }

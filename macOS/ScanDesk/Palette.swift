@@ -33,17 +33,15 @@ enum Palette {
     static let clear = (Color(hex: 0xFF6961), Color(hex: 0xFF3B30))
     static let stop = (Color(hex: 0xFF6961), Color(hex: 0xFF3B30))
 
+    // Option headings and the preview area (App.xaml: SectionBand, Canvas).
+    static let sectionBand = Color(light: 0xF2F2F7, dark: 0x2C2C2E)
+    /// A heading under the pointer (Windows: #EAEAEF).
+    static let sectionBandHover = Color(light: 0xEAEAEF, dark: 0x3A3A3C)
+    static let canvas = Color(light: 0xDCDCE0, dark: 0x161618)
+
     // Values the Windows version writes inline in its templates rather than as named brushes.
-    /// The chosen segment: white in the light gray track, like a Mac segmented control.
-    static let chip = Color(light: 0xFFFFFF, dark: 0x636366)
-    /// A segment under the pointer (Windows: #66FFFFFF).
-    static let chipHover = Color(light: 0xFFFFFF, dark: 0x636366).opacity(0.4)
-    /// Page card in the page list, its hover color, and its color when selected.
-    static let pageTile = Color(light: 0xF5F5F7, dark: 0x3A3A3C)
-    static let pageTileHover = Color(light: 0xEFEFF4, dark: 0x48484A)
-    static let pageTileSelected = Color(light: 0xF2F7FF, dark: 0x1C3A5E)
-    /// The empty-state icon.
-    static let placeholder = Color(light: 0xC7C7CC, dark: 0x636366)
+    /// The empty-state icon (Windows: #AEAEB2).
+    static let placeholder = Color(light: 0xAEAEB2, dark: 0x636366)
 }
 
 extension Color {
