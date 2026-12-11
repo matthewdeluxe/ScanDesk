@@ -85,7 +85,7 @@ struct SidebarView: View {
 
     private var s: AppSettings { model.settings }
 
-    /// One-click presets, two per row. The preset that matches the current options is chosen.
+    /// One-click presets, two per row. Any preset that matches the current options is shown as chosen.
     private var presets: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -98,11 +98,11 @@ struct SidebarView: View {
                     .help("Save the current settings as your own preset")
             }
             SegmentTrack(columns: 2) {
-                let matching = model.matchingPreset
+                let current = s.currentProfile
                 ForEach(Preset.allCases) { preset in
-                    Segment(title: preset.title,
-                            subtitle: preset.profile(myPreset: s.myPreset)?.short ?? "Not set yet",
-                            isOn: matching == preset) { model.apply(preset) }
+                    let profile = preset.profile(myPreset: s.myPreset)
+                    Segment(title: preset.title, subtitle: profile?.short ?? "Not set yet",
+                            isOn: profile == current) { model.apply(preset) }
                 }
             }
         }

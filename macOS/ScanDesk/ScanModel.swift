@@ -251,12 +251,6 @@ final class ScanModel {
 
     // MARK: Presets
 
-    /// The preset whose settings match the current options, if any (it is shown as chosen).
-    var matchingPreset: Preset? {
-        let current = settings.currentProfile
-        return Preset.allCases.first { $0.profile(myPreset: settings.myPreset) == current }
-    }
-
     func apply(_ preset: Preset) {
         guard let p = preset.profile(myPreset: settings.myPreset) else {
             setStatus("No preset saved yet — pick your settings, then press \"Save mine\".", .ready)

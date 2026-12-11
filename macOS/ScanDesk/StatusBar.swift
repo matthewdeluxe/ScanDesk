@@ -41,7 +41,6 @@ struct BottomBar: View {
                 }
             }
             .fontWeight(.semibold)
-            .frame(minWidth: 72)
             .buttonStyle(.glassProminent)
             .glassEffectID("scan", in: glass)
 

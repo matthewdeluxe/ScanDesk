@@ -65,7 +65,16 @@ struct PagesView: View {
         }
     }
 
+    @ViewBuilder
     private func tools(labels: Bool) -> some View {
+        if labels {
+            toolButtons.labelStyle(.titleAndIcon)
+        } else {
+            toolButtons.labelStyle(.iconOnly)
+        }
+    }
+
+    private var toolButtons: some View {
         HStack(spacing: 6) {
             Button("Add files", systemImage: "plus") { addFiles() }
                 .help("Add images or PDF pages. You can also drop files on the window.")
@@ -87,7 +96,6 @@ struct PagesView: View {
                 .help("Delete the selected pages")
                 .disabled(!model.canEditSelection)
         }
-        .labelStyle(AdaptiveLabelStyle(showTitle: labels))
         .buttonStyle(.bordered)
         .fixedSize()
     }
@@ -215,18 +223,6 @@ private struct PageTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Page \(number)")
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
-    }
-}
-
-/// Shows the icon only, or the icon and title, so the page tools fit narrow windows.
-private struct AdaptiveLabelStyle: LabelStyle {
-    let showTitle: Bool
-    func makeBody(configuration: Configuration) -> some View {
-        if showTitle {
-            Label(configuration)
-        } else {
-            Label(configuration).labelStyle(.iconOnly)
-        }
     }
 }
 
