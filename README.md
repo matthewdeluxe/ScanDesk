@@ -107,7 +107,15 @@ dotnet publish -c Release -r win-x64 --self-contained -o publish
 
 # macOS
 
-There are no screenshots of the Mac app yet, because they need to be taken on a Mac.
+## Screenshots
+
+These are real screenshots of the macOS version. The pages shown are made-up samples, not real documents.
+
+| Ready to scan | Pages added |
+| --- | --- |
+| [![The ScanDesk Mac window before scanning, with the Source, Quality, Clean up and Output options on the left](docs/images/mac-main-window.png)](docs/images/mac-main-window.png) | [![Two sample pages on the gray preview area, ready to save](docs/images/mac-pages.png)](docs/images/mac-pages.png) |
+
+Click a picture to see it full-size. The sample pages are in [`docs/samples/`](docs/samples).
 
 A native SwiftUI app in [`macOS/`](macOS). It has the same VueScan-like layout and Apple system colors as Windows 2.1, built on Apple's Liquid Glass design for macOS 26:
 
