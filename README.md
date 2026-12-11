@@ -11,6 +11,7 @@ There are two versions:
 | Scanning | WIA and TWAIN through the [NAPS2 SDK](https://www.naps2.com/sdk/doc/) | Apple ImageCaptureCore (USB and AirScan/network scanners) |
 | OCR | Tesseract (English) | Apple Vision (detects the language) |
 | Requires | Windows 10 or 11, x64 | macOS 26 Tahoe or later |
+| App icon | `Assets/ScanDesk.ico` | `macOS/ScanDesk/AppIcon.icon` (Icon Composer, Liquid Glass) |
 
 Both follow the same flow and have the same options: feeder or flatbed, one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving. Either app can add images or PDFs to the page list. The Windows version also has one-click quick presets and a choice of how aggressively blank pages are skipped.
 
@@ -83,7 +84,7 @@ dotnet publish -c Release -r win-x64 --self-contained -o publish
 | `ScanDesk.Core/DeskCore.cs` | Scanner pairing, presets (`ScanProfile`), blank-page levels, and settings |
 | `tests/ScanDesk.Tests/` | Tests for pairing, blank-page levels, old settings files, and the atomic settings save |
 | `App.xaml` | Shared styles and theme: tiles, big buttons, scrollbar |
-| `Assets/` | App icon |
+| `Assets/` | App icon (`ScanDesk.ico`, 16–256 px, with a simpler drawing at 32 px and below) and the 256 px PNG used in the toolbar |
 | `tessdata/` | Tesseract English language data (`eng.traineddata`) |
 
 # macOS
@@ -148,6 +149,13 @@ The app isn't sandboxed (so it can save straight into any folder you pick, like 
 | `macOS/ScanDesk/PageProcessing.swift` | Blank-page detection, straightening, rotation, thumbnails, importing |
 | `macOS/ScanDesk/PDFWriter.swift` | PDF export with the invisible OCR text layer |
 | `macOS/ScanDesk/Settings.swift` | Saved options |
+| `macOS/ScanDesk/AppIcon.icon` | App icon in Apple's Icon Composer format: a light gray background with the page, text, light beam, scanner and light bar as separate layers so macOS can add Liquid Glass, dark and tinted looks. Open it with Xcode ▸ Open Developer Tool ▸ Icon Composer to adjust it. |
+
+## App icon
+
+Both apps use the same original icon: a page coming out of a dark flatbed scanner, lit by a blue scan light, on a light gray tile. The drawings live in [`design/icon/`](design/icon) as SVG files (the Windows tile, a simpler version for small sizes, and a flat macOS preview). The macOS layers are in `macOS/ScanDesk/AppIcon.icon/Assets/`. If you change the drawing, update both so the apps stay alike.
+
+![ScanDesk icon](design/icon/ScanDesk-preview.png)
 
 ## Credits and licenses
 
