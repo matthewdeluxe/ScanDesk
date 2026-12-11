@@ -10,215 +10,264 @@
         Loaded="Window_Loaded" Closing="Window_Closing" SizeChanged="Window_SizeChanged"
         PreviewKeyDown="Window_PreviewKeyDown">
 
+    <!-- Layout follows VueScan on the Mac: options on the left as "Label:  [dropdown]" rows under
+         headings that fold, the pages in a gray preview area on the right with tools underneath,
+         and Scan / Save PDF / Clear along the bottom. -->
     <Grid x:Name="Root">
         <Grid.LayoutTransform>
             <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/>
         </Grid.LayoutTransform>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- ===== Toolbar ===== -->
-        <Border Grid.Row="0" Background="#F2F2F7" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="14,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="22" Height="22" CornerRadius="5" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1">
-                        <Image Source="pack://application:,,,/Assets/ScanDesk.png" Margin="1" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    </Border>
-                    <TextBlock Text="ScanDesk" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}"
-                               VerticalAlignment="Center" Margin="8,0,0,0"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Scanner" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="DeviceBox" Width="280" MinWidth="180" Height="28" FontSize="13" VerticalContentAlignment="Center"
-                              Padding="8,0" SelectionChanged="DeviceBox_SelectionChanged"/>
-                    <ToggleButton x:Name="DriverToggle" Style="{StaticResource HeaderToggle}"
-                                  Visibility="Collapsed"
-                                  ToolTip="Use the TWAIN driver for this scanner instead of WIA"
-                                  Checked="DriverToggle_Changed" Unchecked="DriverToggle_Changed">TWAIN</ToggleButton>
-                    <Button x:Name="RefreshBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE72C;"
-                            Margin="8,0,0,0" Click="Refresh_Click" ToolTip="Look for scanners again">Refresh</Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-
         <!-- ===== Body ===== -->
         <!-- Scrolls as a last resort when the window is too short to show everything -->
-        <ScrollViewer x:Name="BodyScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer x:Name="BodyScroller" Grid.Row="0" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" SizeChanged="BodyScroller_SizeChanged">
-        <Grid x:Name="Body" Margin="12,10,12,8">
+        <Grid x:Name="Body" Margin="10,10,10,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="380"/>
+                <ColumnDefinition Width="340"/>
                 <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Options column, the VueScan options panel -->
+            <!-- ===== Options panel ===== -->
+            <Border Style="{StaticResource CardBorder}" Padding="8,8,4,8">
             <ScrollViewer x:Name="SettingsPanel" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
-                <StackPanel x:Name="SettingsStack" Margin="0,0,0,8">
-                    <Border x:Name="PresetCard" Style="{StaticResource CardBorder}">
+                <StackPanel x:Name="SettingsStack" Margin="0,0,0,4">
+                    <StackPanel.Resources>
+                        <Style TargetType="ComboBox" BasedOn="{StaticResource PopupBox}"/>
+                        <Style TargetType="CheckBox" BasedOn="{StaticResource OptionCheck}"/>
+                    </StackPanel.Resources>
+
+                    <!-- Source -->
+                    <Expander Style="{StaticResource OptionSection}" Header="Source">
                         <StackPanel>
-                            <Grid>
-                                <TextBlock Style="{StaticResource CardTitle}" Text="Presets" Margin="2,0,0,4"/>
-                                <Button x:Name="SavePresetBtn" HorizontalAlignment="Right" Style="{StaticResource PillButton}"
-                                        Margin="0" local:Ui.Icon="&#xE734;"
-                                        ToolTip="Save the current settings as your own preset" Click="SavePreset_Click">Save mine</Button>
-                            </Grid>
-                            <Border Style="{StaticResource SegmentTrack}">
-                                <UniformGrid x:Name="PresetGrid" Columns="2">
-                                    <ToggleButton x:Name="PresetLetters" Tag="Letters" Style="{StaticResource Tile}">Letters &amp; Mail</ToggleButton>
-                                    <ToggleButton x:Name="PresetColorDocs" Tag="ColorDocs" Style="{StaticResource Tile}">Color Documents</ToggleButton>
-                                    <ToggleButton x:Name="PresetReceipts" Tag="Receipts" Style="{StaticResource Tile}">Receipts</ToggleButton>
-                                    <ToggleButton x:Name="PresetLegal" Tag="Legal" Style="{StaticResource Tile}">Legal Papers</ToggleButton>
-                                    <ToggleButton x:Name="PresetPhotos" Tag="Photos" Style="{StaticResource Tile}">Photos</ToggleButton>
-                                    <ToggleButton x:Name="PresetMine" Tag="Mine" Style="{StaticResource Tile}">My Preset</ToggleButton>
-                                </UniformGrid>
-                            </Border>
-
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Source"/>
-                            <Border Style="{StaticResource SegmentTrack}">
-                                <UniformGrid Columns="2">
-                                    <RadioButton x:Name="FeederSource" GroupName="Source" Style="{StaticResource Tile}"
-                                                 ToolTip="A stack of pages in the document feeder">Feeder</RadioButton>
-                                    <RadioButton x:Name="FlatbedSource" GroupName="Source" Style="{StaticResource Tile}"
-                                                 ToolTip="One page on the glass">Flatbed</RadioButton>
-                                </UniformGrid>
-                            </Border>
-
-                            <StackPanel x:Name="SidesCard">
-                                <TextBlock Style="{StaticResource CardTitle}" Text="Sides"/>
-                                <Border Style="{StaticResource SegmentTrack}">
-                                    <UniformGrid Columns="2">
-                                        <RadioButton x:Name="OneSided" GroupName="Sides" Style="{StaticResource Tile}"
-                                                     ToolTip="Front of each page">One-sided</RadioButton>
-                                        <RadioButton x:Name="TwoSided" GroupName="Sides" Style="{StaticResource Tile}"
-                                                     ToolTip="Front and back">Two-sided</RadioButton>
-                                    </UniformGrid>
-                                </Border>
-                            </StackPanel>
-
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Color"/>
-                            <Border Style="{StaticResource SegmentTrack}">
-                                <UniformGrid Columns="3">
-                                    <RadioButton x:Name="ColorMode" GroupName="Color" Style="{StaticResource Tile}">Color</RadioButton>
-                                    <RadioButton x:Name="GrayMode" GroupName="Color" Style="{StaticResource Tile}">Gray</RadioButton>
-                                    <RadioButton x:Name="BwMode" GroupName="Color" Style="{StaticResource Tile}">B&amp;W</RadioButton>
-                                </UniformGrid>
-                            </Border>
-
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Resolution"/>
-                            <Border Style="{StaticResource SegmentTrack}">
-                                <UniformGrid Columns="3">
-                                    <RadioButton x:Name="Dpi200" GroupName="Dpi" Style="{StaticResource Tile}" ToolTip="Faster scan">200</RadioButton>
-                                    <RadioButton x:Name="Dpi300" GroupName="Dpi" Style="{StaticResource Tile}" ToolTip="A good default for documents">300</RadioButton>
-                                    <RadioButton x:Name="Dpi600" GroupName="Dpi" Style="{StaticResource Tile}" ToolTip="Fine detail, larger files">600</RadioButton>
-                                </UniformGrid>
-                            </Border>
-
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Paper"/>
-                            <Border Style="{StaticResource SegmentTrack}">
-                                <UniformGrid Columns="2">
-                                    <RadioButton x:Name="Letter" GroupName="Paper" Style="{StaticResource Tile}" ToolTip="8.5 × 11 in">Letter</RadioButton>
-                                    <RadioButton x:Name="Legal" GroupName="Paper" Style="{StaticResource Tile}" ToolTip="8.5 × 14 in">Legal</RadioButton>
-                                </UniformGrid>
-                            </Border>
-
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Clean up"/>
-                            <Border Style="{StaticResource SegmentTrack}">
-                                <UniformGrid Columns="3">
-                                    <ToggleButton x:Name="SkipBlank" Style="{StaticResource Tile}"
-                                                  ToolTip="Drop blank pages, including empty backs">Skip blanks</ToggleButton>
-                                    <ToggleButton x:Name="Deskew" Style="{StaticResource Tile}"
-                                                  ToolTip="Straighten crooked pages">Straighten</ToggleButton>
-                                    <ToggleButton x:Name="Ocr" Style="{StaticResource Tile}"
-                                                  ToolTip="Add a searchable text layer">OCR</ToggleButton>
-                                </UniformGrid>
-                            </Border>
-                            <Border x:Name="BlankRow" Style="{StaticResource SegmentTrack}" Visibility="Collapsed">
-                                <UniformGrid Columns="3">
-                                    <RadioButton x:Name="BlankGentle" GroupName="Blank" Style="{StaticResource Tile}"
-                                                 ToolTip="Keep light pages">Gentle</RadioButton>
-                                    <RadioButton x:Name="BlankNormal" GroupName="Blank" Style="{StaticResource Tile}"
-                                                 ToolTip="Typical blank pages">Normal</RadioButton>
-                                    <RadioButton x:Name="BlankStrict" GroupName="Blank" Style="{StaticResource Tile}"
-                                                 ToolTip="Drop more pages">Strict</RadioButton>
-                                </UniformGrid>
-                            </Border>
-
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Output"/>
-                            <TextBlock Text="Folder" FontSize="12" Foreground="{StaticResource Muted}" Margin="2,0,0,2"/>
-                            <TextBox x:Name="FolderBox" Style="{StaticResource BigTextBox}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Button Style="{StaticResource PillButton}" local:Ui.Icon="&#xE8B7;" Click="Browse_Click">Browse…</Button>
-                                <Button Style="{StaticResource PillButton}" local:Ui.Icon="&#xE838;" Click="OpenFolder_Click">Open</Button>
-                            </StackPanel>
-                            <TextBlock Text="File name" FontSize="12" Foreground="{StaticResource Muted}" Margin="2,0,0,2"/>
-                            <Grid Margin="0,0,0,4">
+                            <Grid Style="{StaticResource OptionRow}">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="NameBox" Style="{StaticResource BigTextBox}"
-                                         ToolTip="Leave blank to name the file by date and time"/>
-                                <TextBlock Grid.Column="1" Text=".pdf" FontSize="13" Foreground="{StaticResource Muted}"
-                                           VerticalAlignment="Center" Margin="6,0,2,4"/>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Scanner:"/>
+                                <ComboBox x:Name="DeviceBox" Grid.Column="1" SelectionChanged="DeviceBox_SelectionChanged"
+                                          ToolTip="The scanner to use"/>
+                                <Button x:Name="RefreshBtn" Grid.Column="2" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+                                        local:Ui.Icon="&#xE72C;" Click="Refresh_Click" ToolTip="Look for scanners again"/>
                             </Grid>
-                            <Border Style="{StaticResource SegmentTrack}" Margin="0,0,0,4">
-                                <UniformGrid x:Name="SaveToggles" Columns="2">
-                                    <ToggleButton x:Name="AutoSave" Style="{StaticResource Tile}"
-                                                  ToolTip="Save the PDF automatically as soon as the feeder is empty">Auto save</ToggleButton>
-                                    <ToggleButton x:Name="OpenAfter" Style="{StaticResource Tile}"
-                                                  ToolTip="Open the PDF after saving it">Open after</ToggleButton>
-                                </UniformGrid>
-                            </Border>
+                            <Grid x:Name="DriverRow" Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="DriverToggle" Grid.Column="1" Visibility="Collapsed"
+                                          ToolTip="Use the TWAIN driver for this scanner instead of WIA"
+                                          Checked="DriverToggle_Changed" Unchecked="DriverToggle_Changed">Use TWAIN driver</CheckBox>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Preset:"/>
+                                <ComboBox x:Name="PresetBox" Grid.Column="1" SelectionChanged="PresetBox_SelectionChanged"
+                                          ToolTip="One choice sets every option below">
+                                    <ComboBoxItem Tag="Letters">Letters &amp; Mail</ComboBoxItem>
+                                    <ComboBoxItem Tag="ColorDocs">Color Documents</ComboBoxItem>
+                                    <ComboBoxItem Tag="Receipts">Receipts</ComboBoxItem>
+                                    <ComboBoxItem Tag="Legal">Legal Papers</ComboBoxItem>
+                                    <ComboBoxItem Tag="Photos">Photos</ComboBoxItem>
+                                    <ComboBoxItem x:Name="PresetMineItem" Tag="Mine">My Preset</ComboBoxItem>
+                                    <ComboBoxItem x:Name="PresetCustomItem" Tag="Custom" IsEnabled="False">Custom</ComboBoxItem>
+                                </ComboBox>
+                                <Button x:Name="SavePresetBtn" Grid.Column="2" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+                                        ToolTip="Save the current settings as your own preset" Click="SavePreset_Click">Save mine</Button>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Source:"/>
+                                <ComboBox x:Name="SourceBox" Grid.Column="1">
+                                    <ComboBoxItem Tag="Feeder" ToolTip="A stack of pages in the document feeder">Feeder</ComboBoxItem>
+                                    <ComboBoxItem Tag="Flatbed" ToolTip="One page on the glass">Flatbed</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                            <Grid x:Name="SidesCard" Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Sides:"/>
+                                <ComboBox x:Name="SidesBox" Grid.Column="1">
+                                    <ComboBoxItem Tag="One" ToolTip="Front of each page">One-sided</ComboBoxItem>
+                                    <ComboBoxItem Tag="Two" ToolTip="Front and back">Two-sided</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Paper:"/>
+                                <ComboBox x:Name="PaperBox" Grid.Column="1">
+                                    <ComboBoxItem Tag="Letter">Letter (8.5 × 11 in)</ComboBoxItem>
+                                    <ComboBoxItem Tag="Legal">Legal (8.5 × 14 in)</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
                         </StackPanel>
-                    </Border>
+                    </Expander>
+
+                    <!-- Quality -->
+                    <Expander Style="{StaticResource OptionSection}" Header="Quality">
+                        <StackPanel>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Color:"/>
+                                <ComboBox x:Name="ColorBox" Grid.Column="1">
+                                    <ComboBoxItem Tag="Color">Color</ComboBoxItem>
+                                    <ComboBoxItem Tag="Gray">Gray</ComboBoxItem>
+                                    <ComboBoxItem Tag="BW">B&amp;W</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Resolution:"/>
+                                <ComboBox x:Name="DpiBox" Grid.Column="1">
+                                    <ComboBoxItem Tag="200" ToolTip="Faster scan">200 dpi</ComboBoxItem>
+                                    <ComboBoxItem Tag="300" ToolTip="A good default for documents">300 dpi</ComboBoxItem>
+                                    <ComboBoxItem Tag="600" ToolTip="Fine detail, larger files">600 dpi</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- Clean up -->
+                    <Expander Style="{StaticResource OptionSection}" Header="Clean up">
+                        <StackPanel>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Skip blanks:"/>
+                                <ComboBox x:Name="BlankBox" Grid.Column="1"
+                                          ToolTip="Drop blank pages, including empty backs">
+                                    <ComboBoxItem Tag="Off" ToolTip="Keep every page">Off</ComboBoxItem>
+                                    <ComboBoxItem Tag="Gentle" ToolTip="Keep light pages">Gentle</ComboBoxItem>
+                                    <ComboBoxItem Tag="Normal" ToolTip="Typical blank pages">Normal</ComboBoxItem>
+                                    <ComboBoxItem Tag="Strict" ToolTip="Drop more pages">Strict</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="Deskew" Grid.Column="1" ToolTip="Straighten crooked pages">Straighten</CheckBox>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="Ocr" Grid.Column="1" ToolTip="Add a searchable text layer">OCR</CheckBox>
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- Output -->
+                    <Expander Style="{StaticResource OptionSection}" Header="Output">
+                        <StackPanel>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="Folder:"/>
+                                <TextBox x:Name="FolderBox" Grid.Column="1" Style="{StaticResource BigTextBox}" Margin="0"
+                                         MinHeight="26" FontSize="12.5"/>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE8B7;" Click="Browse_Click">Browse…</Button>
+                                    <Button Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE838;" Click="OpenFolder_Click">Open</Button>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource OptionLabel}" Text="File name:"/>
+                                <TextBox x:Name="NameBox" Grid.Column="1" Style="{StaticResource BigTextBox}" Margin="0"
+                                         MinHeight="26" FontSize="12.5"
+                                         ToolTip="Leave blank to name the file by date and time"/>
+                                <TextBlock Grid.Column="2" Style="{StaticResource OptionLabel}" Text=".pdf" Foreground="{StaticResource Muted}"
+                                           HorizontalAlignment="Left" Margin="6,0,2,0"/>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="AutoSave" Grid.Column="1"
+                                          ToolTip="Save the PDF automatically as soon as the feeder is empty">Auto save</CheckBox>
+                            </Grid>
+                            <Grid Style="{StaticResource OptionRow}" Margin="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="OpenAfter" Grid.Column="1"
+                                          ToolTip="Open the PDF after saving it">Open after</CheckBox>
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </ScrollViewer>
+            </Border>
 
-            <!-- Preview column -->
+            <!-- ===== Preview area ===== -->
             <Grid x:Name="WorkArea" Grid.Column="2" SizeChanged="WorkArea_SizeChanged">
-                <Border Style="{StaticResource CardBorder}" Margin="0" MinHeight="330" Padding="12,10">
+                <Border Style="{StaticResource CardBorder}" Margin="0" MinHeight="330" Padding="0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="PagesTitle" Style="{StaticResource CardTitle}" Text="Pages" Margin="0,0,16,0"/>
-                            <!-- Buttons wrap onto a second line when there isn't room for them all -->
-                            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button x:Name="AddFilesBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE8B5;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="AddFiles_Click"
-                                        ToolTip="Add images or PDF pages. You can also drop files on the window.">Add files</Button>
-                                <Button x:Name="ViewPageBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE71E;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="ViewPage_Click"
-                                        ToolTip="See the page full-size (or double-click a page)">View large</Button>
-                                <Button x:Name="MoveLeftBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE76B;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="MoveLeft_Click" ToolTip="Move page earlier">Earlier</Button>
-                                <Button x:Name="MoveRightBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE76C;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="MoveRight_Click" ToolTip="Move page later">Later</Button>
-                                <Button x:Name="RotateLeftBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE7AD;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="RotateLeft_Click">Rotate ⟲</Button>
-                                <Button x:Name="RotateRightBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE7AD;"
-                                        local:Ui.Accent="{StaticResource Sky}" Click="RotateRight_Click">Rotate ⟳</Button>
-                                <Button x:Name="DeletePageBtn" Style="{StaticResource PillButton}" local:Ui.Icon="&#xE74D;"
-                                        Foreground="{StaticResource Rose}" Click="DeletePage_Click">Delete page</Button>
-                            </WrapPanel>
-                        </Grid>
 
-                        <ListBox x:Name="PageList" Grid.Row="1" Margin="0,10,0,0" BorderThickness="0" Background="Transparent"
+                        <!-- Title strip -->
+                        <Border Background="{StaticResource SectionBand}" CornerRadius="8,8,0,0" BorderBrush="{StaticResource Line}"
+                                BorderThickness="0,0,0,1" Padding="12,6">
+                            <Grid>
+                                <TextBlock x:Name="PagesTitle" Text="Pages" FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Ink}" VerticalAlignment="Center"/>
+                                <Button x:Name="AddFilesBtn" HorizontalAlignment="Right" Style="{StaticResource ToolButton}" Margin="0"
+                                        local:Ui.Icon="&#xE8B5;" Click="AddFiles_Click"
+                                        ToolTip="Add images or PDF pages. You can also drop files on the window.">Add files</Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- Gray preview canvas with the scanned pages -->
+                        <Border Grid.Row="1" Background="{StaticResource Canvas}">
+                        <ListBox x:Name="PageList" Margin="6" BorderThickness="0" Background="Transparent"
                                  SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AllowDrop="True" DragOver="PageList_DragOver" Drop="PageList_Drop"
                                  PreviewMouseLeftButtonDown="PageList_PreviewMouseLeftButtonDown"
@@ -235,16 +284,16 @@
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
                                                 <Border x:Name="bd" CornerRadius="6" BorderThickness="2" BorderBrush="Transparent"
-                                                        Background="#F5F5F7" Padding="6">
+                                                        Background="Transparent" Padding="6">
                                                     <ContentPresenter/>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="bd" Property="Background" Value="#EFEFF4"/>
+                                                        <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
                                                         <Setter TargetName="bd" Property="BorderBrush" Value="#007AFF"/>
-                                                        <Setter TargetName="bd" Property="Background" Value="#F2F7FF"/>
+                                                        <Setter TargetName="bd" Property="Background" Value="#26007AFF"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -255,7 +304,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:PageItem}">
                                     <StackPanel Width="170">
-                                        <Border Height="200" Background="White" CornerRadius="6">
+                                        <Border Height="200" Background="White" Effect="{StaticResource SoftShadow}">
                                             <Image Source="{Binding Thumb}" Stretch="Uniform" Margin="4"
                                                    RenderOptions.BitmapScalingMode="HighQuality">
                                                 <Image.LayoutTransform>
@@ -263,7 +312,7 @@
                                                 </Image.LayoutTransform>
                                             </Image>
                                         </Border>
-                                        <TextBlock HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold"
+                                        <TextBlock HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="12.5"
                                                    Foreground="{StaticResource Ink}">
                                             <Run Text="Page "/><Run Text="{Binding Number, Mode=OneWay}"/>
                                         </TextBlock>
@@ -271,11 +320,12 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        </Border>
 
                         <!-- Empty state -->
                         <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                             <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8A5;" FontSize="42" HorizontalAlignment="Center"
-                                       Foreground="#C7C7CC"/>
+                                       Foreground="#AEAEB2"/>
                             <TextBlock x:Name="EmptyHint" Text="Put your pages face-up in the document feeder" FontSize="15" FontWeight="SemiBold"
                                        Foreground="{StaticResource Ink}" HorizontalAlignment="Center" Margin="12,12,12,4"
                                        TextWrapping="Wrap" TextAlignment="Center"/>
@@ -283,11 +333,30 @@
                                        FontSize="13" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"
                                        Margin="12,0" TextWrapping="Wrap" TextAlignment="Center"/>
                         </StackPanel>
+
+                        <!-- Page tools under the preview, the way VueScan puts rotate and page buttons below its preview -->
+                        <Border Grid.Row="2" Background="{StaticResource SectionBand}" CornerRadius="0,0,8,8"
+                                BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
+                            <WrapPanel Orientation="Horizontal">
+                                <Button x:Name="ViewPageBtn" Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE71E;"
+                                        Click="ViewPage_Click" ToolTip="See the page full-size (or double-click a page)">View large</Button>
+                                <Button x:Name="MoveLeftBtn" Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE76B;"
+                                        Click="MoveLeft_Click" ToolTip="Move page earlier">Earlier</Button>
+                                <Button x:Name="MoveRightBtn" Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE76C;"
+                                        Click="MoveRight_Click" ToolTip="Move page later">Later</Button>
+                                <Button x:Name="RotateLeftBtn" Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE7AD;"
+                                        Click="RotateLeft_Click">Rotate ⟲</Button>
+                                <Button x:Name="RotateRightBtn" Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE7AD;"
+                                        Click="RotateRight_Click">Rotate ⟳</Button>
+                                <Button x:Name="DeletePageBtn" Style="{StaticResource ToolButton}" local:Ui.Icon="&#xE74D;"
+                                        Foreground="{StaticResource Rose}" Click="DeletePage_Click">Delete page</Button>
+                            </WrapPanel>
+                        </Border>
                     </Grid>
                 </Border>
 
                 <!-- "Saved!" banner (shown after each PDF is saved) -->
-                <Border x:Name="SavedBanner" Panel.ZIndex="2" VerticalAlignment="Top" Margin="16,12,16,0" Padding="14,12"
+                <Border x:Name="SavedBanner" Panel.ZIndex="2" VerticalAlignment="Top" Margin="16,44,16,0" Padding="14,12"
                         CornerRadius="8" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
                         Visibility="Collapsed" Effect="{StaticResource HoverShadow}"
                         MouseEnter="SavedBanner_MouseEnter" MouseLeave="SavedBanner_MouseLeave">
@@ -322,8 +391,8 @@
         </Grid>
         </ScrollViewer>
 
-        <!-- ===== Command bar ===== -->
-        <Border Grid.Row="2" Background="#F2F2F7" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,8">
+        <!-- ===== Bottom bar: action buttons under the options, status on the right ===== -->
+        <Border Grid.Row="1" Background="#F2F2F7" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -347,7 +416,7 @@
                     <Button x:Name="ClearBtn" Grid.Column="2" Style="{StaticResource PillButton}" MinHeight="32" Padding="14,2"
                             Click="Clear_Click" ToolTip="Start over">Clear</Button>
                 </Grid>
-                <TextBlock x:Name="ScanSummary" Grid.Column="1" Margin="10,0" FontSize="12" Foreground="{StaticResource Muted}"
+                <TextBlock x:Name="ScanSummary" Grid.Column="1" Margin="12,0" FontSize="12" Foreground="{StaticResource Muted}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Text="One-sided · Color · 300 dpi · Letter"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -363,7 +432,7 @@
         </Border>
 
         <!-- ===== Large page preview ===== -->
-        <Grid x:Name="PreviewOverlay" Grid.RowSpan="3" Visibility="Collapsed" Background="#E60F172A"
+        <Grid x:Name="PreviewOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="#E60F172A"
               MouseLeftButtonDown="PreviewBackdrop_MouseDown">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>

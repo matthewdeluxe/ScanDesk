@@ -79,23 +79,17 @@ public partial class MainWindow : Window
         ApplySettingsToUi();
         RefreshPageUi();
 
-        // Any option click updates the summary and which preset is lit.
-        // Preset buttons are handled on their own, so a preset click is not applied twice.
+        // Any option change updates the summary and which preset is shown.
+        // The scanner and preset dropdowns are handled on their own.
         SettingsPanel.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(Option_Toggled));
         SettingsPanel.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(Option_Toggled));
-        PresetGrid.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(PresetTile_Toggled));
-        PresetGrid.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(PresetTile_Toggled));
+        SettingsPanel.AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler(Option_Picked));
         _bannerTimer.Tick += (_, _) => HideSavedBanner();
-        PresetCard.SizeChanged += (_, _) => UpdateBodyHeight();
         SettingsStack.SizeChanged += (_, _) => UpdateBodyHeight();
         SettingsPanel.PreviewMouseWheel += PassWheelToBody;
         PageList.PreviewMouseWheel += PassWheelToBody;
         ActionGrid.SizeChanged += (_, _) => UpdateBodyHeight();
         FolderBox.LostFocus += (_, _) => OnSettingsChanged();
-        AutoSave.Checked += (_, _) => OnSettingsChanged();
-        AutoSave.Unchecked += (_, _) => OnSettingsChanged();
-        OpenAfter.Checked += (_, _) => OnSettingsChanged();
-        OpenAfter.Unchecked += (_, _) => OnSettingsChanged();
         OnSettingsChanged();
     }
 
@@ -115,10 +109,6 @@ public partial class MainWindow : Window
             UiScale = s;
             RootScale.ScaleX = RootScale.ScaleY = s;
         }
-
-        // Presets live in the options column, two per row.
-        PresetGrid.Rows = 0;
-        PresetGrid.Columns = 2;
     }
 
     /// <summary>
@@ -211,35 +201,49 @@ public partial class MainWindow : Window
     private ScanProfile? PresetFor(string key) =>
         key == "Mine" ? _settings.MyPreset : BuiltInPresets.GetValueOrDefault(key);
 
-    private IEnumerable<ToggleButton> PresetTiles => PresetGrid.Children.OfType<ToggleButton>();
-
     private bool _syncingPresets;
 
-    /// <summary>Runs when a preset tile is toggled by mouse, keyboard or accessibility tools.</summary>
+    /// <summary>Selects the dropdown item whose Tag matches, or the first item.</summary>
+    private static void Pick(ComboBox box, string tag) =>
+        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == tag) ?? box.Items[0];
+
+    /// <summary>The Tag of the dropdown's selected item.</summary>
+    private static string Picked(ComboBox box, string fallback) =>
+        (box.SelectedItem as ComboBoxItem)?.Tag as string ?? fallback;
+
+    /// <summary>Runs when a check box in the options panel is ticked or cleared.</summary>
     private void Option_Toggled(object sender, RoutedEventArgs e)
     {
-        if (e.OriginalSource is ToggleButton { Tag: string }) return;
+        if (_applying || e.OriginalSource == DriverToggle) return;
         OnSettingsChanged();
     }
 
-    private void PresetTile_Toggled(object sender, RoutedEventArgs e)
+    /// <summary>Runs when an option dropdown changes (not the scanner or preset dropdowns).</summary>
+    private void Option_Picked(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingPresets || e.OriginalSource is not ToggleButton tile || tile.Tag is not string key) return;
-        ApplyPreset(tile, key);
+        if (_applying || e.OriginalSource == DeviceBox || e.OriginalSource == PresetBox) return;
+        OnSettingsChanged();
     }
 
-    private void ApplyPreset(ToggleButton tile, string key)
+    private void PresetBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingPresets || PresetBox.SelectedItem is not ComboBoxItem { Tag: string key } item || key == "Custom") return;
+        ApplyPreset(item, key);
+    }
+
+    private void ApplyPreset(ComboBoxItem item, string key)
     {
         var p = PresetFor(key);
         if (p == null)
         {
             SetStatus("No preset saved yet — pick your settings, then press \"Save mine\".");
-            OnSettingsChanged();
+            // Put the dropdown back on the current settings once this selection change has finished.
+            Dispatcher.BeginInvoke(OnSettingsChanged, DispatcherPriority.Input);
             return;
         }
         ApplyProfile(p);
         OnSettingsChanged();
-        SetStatus($"Preset \"{tile.Content}\" selected: {p.Summary}");
+        SetStatus($"Preset \"{(key == "Mine" ? "My Preset" : item.Content)}\" selected: {p.Summary}");
     }
 
     private void SavePreset_Click(object sender, RoutedEventArgs e)
@@ -256,13 +260,12 @@ public partial class MainWindow : Window
         _applying = true;
         try
         {
-            (p.Flatbed ? FlatbedSource : FeederSource).IsChecked = true;
-            (p.TwoSided ? TwoSided : OneSided).IsChecked = true;
-            (p.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
-            (p.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
-            (p.Paper == "Legal" ? Legal : Letter).IsChecked = true;
-            SkipBlank.IsChecked = p.SkipBlank;
-            (p.BlankSensitivity switch { "Gentle" => BlankGentle, "Strict" => BlankStrict, _ => BlankNormal }).IsChecked = true;
+            Pick(SourceBox, p.Flatbed ? "Flatbed" : "Feeder");
+            Pick(SidesBox, p.TwoSided ? "Two" : "One");
+            Pick(ColorBox, p.ColorMode);
+            Pick(DpiBox, p.Dpi.ToString());
+            Pick(PaperBox, p.Paper);
+            Pick(BlankBox, p.SkipBlank ? p.BlankSensitivity : "Off");
             Deskew.IsChecked = p.Deskew;
             Ocr.IsChecked = p.Ocr;
         }
@@ -271,11 +274,10 @@ public partial class MainWindow : Window
 
     private void OnSettingsChanged()
     {
-        if (PresetGrid == null) return; // still loading
+        if (PresetBox == null) return; // still loading
         ReadSettingsFromUi();
         bool flatbed = _settings.Source == "Flatbed";
         SidesCard.Visibility = flatbed ? Visibility.Collapsed : Visibility.Visible;
-        BlankRow.Visibility = _settings.SkipBlank ? Visibility.Visible : Visibility.Collapsed;
         EmptyHint.Text = flatbed
             ? "Place one page face-down on the scanner glass"
             : "Put your pages face-up in the document feeder";
@@ -289,12 +291,16 @@ public partial class MainWindow : Window
         _syncingPresets = true;
         try
         {
-            foreach (var tile in PresetTiles)
-            {
-                var p = PresetFor((string)tile.Tag);
-                Ui.SetSubtitle(tile, p?.Short ?? "Not set yet");
-                tile.IsChecked = p != null && p == current;
-            }
+            PresetMineItem.Content = _settings.MyPreset == null ? "My Preset (not set)" : "My Preset";
+            PresetMineItem.ToolTip = _settings.MyPreset?.Summary ?? "Pick your settings, then press Save mine";
+            foreach (var item in PresetBox.Items.OfType<ComboBoxItem>().Where(i => (string)i.Tag != "Custom"))
+                item.ToolTip ??= PresetFor((string)item.Tag)?.Summary;
+
+            // Show the preset that matches the current settings, or "Custom" when none does.
+            var match = PresetBox.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(i => (string)i.Tag != "Custom" && PresetFor((string)i.Tag) is { } p && p == current);
+            PresetCustomItem.Visibility = match == null ? Visibility.Visible : Visibility.Collapsed;
+            PresetBox.SelectedItem = match ?? PresetCustomItem;
         }
         finally { _syncingPresets = false; }
     }
@@ -399,13 +405,12 @@ public partial class MainWindow : Window
         _applying = true;
         try
         {
-            (_settings.Source == "Flatbed" ? FlatbedSource : FeederSource).IsChecked = true;
-            (_settings.TwoSided ? TwoSided : OneSided).IsChecked = true;
-            (_settings.ColorMode switch { "Gray" => GrayMode, "BW" => BwMode, _ => ColorMode }).IsChecked = true;
-            (_settings.Dpi switch { 200 => Dpi200, 600 => Dpi600, _ => Dpi300 }).IsChecked = true;
-            (_settings.Paper == "Legal" ? Legal : Letter).IsChecked = true;
-            SkipBlank.IsChecked = _settings.SkipBlank;
-            (_settings.BlankSensitivity switch { "Gentle" => BlankGentle, "Strict" => BlankStrict, _ => BlankNormal }).IsChecked = true;
+            Pick(SourceBox, _settings.Source == "Flatbed" ? "Flatbed" : "Feeder");
+            Pick(SidesBox, _settings.TwoSided ? "Two" : "One");
+            Pick(ColorBox, _settings.ColorMode);
+            Pick(DpiBox, _settings.Dpi.ToString());
+            Pick(PaperBox, _settings.Paper);
+            Pick(BlankBox, _settings.SkipBlank ? _settings.BlankSensitivity : "Off");
             Deskew.IsChecked = _settings.Deskew;
             Ocr.IsChecked = _settings.Ocr;
             AutoSave.IsChecked = _settings.AutoSave;
@@ -417,13 +422,15 @@ public partial class MainWindow : Window
 
     private void ReadSettingsFromUi()
     {
-        _settings.Source = FlatbedSource.IsChecked == true ? "Flatbed" : "Feeder";
-        _settings.TwoSided = TwoSided.IsChecked == true;
-        _settings.ColorMode = GrayMode.IsChecked == true ? "Gray" : BwMode.IsChecked == true ? "BW" : "Color";
-        _settings.Dpi = Dpi200.IsChecked == true ? 200 : Dpi600.IsChecked == true ? 600 : 300;
-        _settings.Paper = Legal.IsChecked == true ? "Legal" : "Letter";
-        _settings.SkipBlank = SkipBlank.IsChecked == true;
-        _settings.BlankSensitivity = BlankGentle.IsChecked == true ? "Gentle" : BlankStrict.IsChecked == true ? "Strict" : "Normal";
+        _settings.Source = Picked(SourceBox, "Feeder");
+        _settings.TwoSided = Picked(SidesBox, "One") == "Two";
+        _settings.ColorMode = Picked(ColorBox, "Color");
+        _settings.Dpi = int.Parse(Picked(DpiBox, "300"));
+        _settings.Paper = Picked(PaperBox, "Letter");
+        string blank = Picked(BlankBox, "Normal");
+        _settings.SkipBlank = blank != "Off";
+        // With skipping off the level doesn't matter; keep it at Normal so the built-in presets still match.
+        _settings.BlankSensitivity = blank == "Off" ? "Normal" : blank;
         _settings.Deskew = Deskew.IsChecked == true;
         _settings.Ocr = Ocr.IsChecked == true;
         _settings.AutoSave = AutoSave.IsChecked == true;
