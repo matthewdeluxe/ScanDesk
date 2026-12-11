@@ -68,10 +68,12 @@ struct SidebarView: View {
                     OptionRow {
                         Toggle("Straighten", isOn: $model.settings.deskew)
                             .help("Straighten crooked pages")
+                            .tint(Palette.blue)   // check boxes keep the blue accent
                     }
                     OptionRow {
                         Toggle("OCR", isOn: $model.settings.ocr)
                             .help("Add a searchable text layer")
+                            .tint(Palette.blue)   // check boxes keep the blue accent
                     }
                 }
 
@@ -99,16 +101,21 @@ struct SidebarView: View {
                     OptionRow {
                         Toggle("Auto save", isOn: $model.settings.autoSave)
                             .help("Save the PDF automatically as soon as the feeder is empty")
+                            .tint(Palette.blue)   // check boxes keep the blue accent
                     }
                     OptionRow {
                         Toggle("Open after", isOn: $model.settings.openAfterSave)
                             .help("Open the PDF after saving it")
+                            .tint(Palette.blue)   // check boxes keep the blue accent
                     }
                 }
             }
             .pickerStyle(.menu)
             .textFieldStyle(.roundedBorder)
             .toggleStyle(.checkbox)
+            // In the sidebar macOS draws pop-up menus and buttons in the accent color, which made
+            // their text bright blue and hard to read. Dark text, like the Windows drop-downs.
+            .tint(Palette.ink)
             .font(.system(size: 12.5))
             .padding(.horizontal, 10)
             .padding(.bottom, 16)
