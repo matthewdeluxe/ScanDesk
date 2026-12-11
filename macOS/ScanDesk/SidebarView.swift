@@ -1,62 +1,79 @@
 import SwiftUI
 
-/// Scan options as big colored tiles, like the Windows version. The sidebar itself is drawn by
-/// macOS as a floating Liquid Glass panel; the tiles inside use solid color, not more glass.
+/// The options column, laid out like the Windows version: presets, then each option as a compact
+/// row of segments. The sidebar itself is drawn by macOS as a floating Liquid Glass panel; the
+/// segments inside use solid color, not more glass.
 struct SidebarView: View {
     @Bindable var model: ScanModel
     @State private var choosingFolder = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                header
+            VStack(alignment: .leading, spacing: 4) {
+                presets
 
-                SectionTitle(title: "Scanner", systemImage: "scanner.fill", color: Palette.indigo)
-                scannerPicker
-                TileRow {
-                    tile("Feeder", "Stack of pages", "tray.and.arrow.down.fill", Palette.indigo,
-                         model.settings.source == .feeder, compact: true) { model.settings.source = .feeder }
-                    tile("Flatbed", "One page on the glass", "rectangle.portrait.on.rectangle.portrait.fill", Palette.indigo,
-                         model.settings.source == .flatbed, compact: true) { model.settings.source = .flatbed }
+                SectionTitle(title: "Source")
+                SegmentTrack(columns: 2) {
+                    Segment(title: "Feeder", isOn: s.source == .feeder,
+                            help: "A stack of pages in the document feeder") { model.settings.source = .feeder }
+                    Segment(title: "Flatbed", isOn: s.source == .flatbed,
+                            help: "One page on the glass") { model.settings.source = .flatbed }
                 }
 
-                SectionTitle(title: "Sides", systemImage: "doc.on.doc.fill", color: Palette.sky)
-                TileRow {
-                    tile("One-Sided", "Front only", "doc", Palette.sky, !model.settings.twoSided) { model.settings.twoSided = false }
-                    tile("Two-Sided", "Front and back", "doc.on.doc", Palette.sky, model.settings.twoSided) { model.settings.twoSided = true }
-                }
-                .disabled(model.settings.source == .flatbed)
-
-                SectionTitle(title: "Color", systemImage: "paintpalette.fill", color: Palette.pink)
-                TileRow {
-                    tile("Color", "Photos, forms", "paintpalette", Palette.pink, model.settings.colorMode == .color) { model.settings.colorMode = .color }
-                    tile("Grayscale", "Shades of gray", "circle.lefthalf.filled", Palette.violet, model.settings.colorMode == .gray) { model.settings.colorMode = .gray }
-                    tile("B & W", "Text, smallest", "textformat", Palette.slate, model.settings.colorMode == .blackAndWhite) { model.settings.colorMode = .blackAndWhite }
+                // Flatbed scans one side, so the Sides row is hidden, like on Windows.
+                if s.source == .feeder {
+                    SectionTitle(title: "Sides")
+                    SegmentTrack(columns: 2) {
+                        Segment(title: "One-sided", isOn: !s.twoSided, help: "Front of each page") { model.settings.twoSided = false }
+                        Segment(title: "Two-sided", isOn: s.twoSided, help: "Front and back") { model.settings.twoSided = true }
+                    }
                 }
 
-                SectionTitle(title: "Resolution & Paper", systemImage: "ruler.fill", color: Palette.teal)
-                TileRow {
-                    tile("200 dpi", "Fast", "hare", Palette.teal, model.settings.dpi == 200, compact: true) { model.settings.dpi = 200 }
-                    tile("300 dpi", "Recommended", "star", Palette.teal, model.settings.dpi == 300, compact: true) { model.settings.dpi = 300 }
-                    tile("600 dpi", "Fine detail", "plus.magnifyingglass", Palette.teal, model.settings.dpi == 600, compact: true) { model.settings.dpi = 600 }
-                }
-                TileRow {
-                    tile("Letter", "8.5 × 11 in", "doc.plaintext", Palette.blue, model.settings.paper == .letter, compact: true) { model.settings.paper = .letter }
-                    tile("Legal", "8.5 × 14 in", "doc.text", Palette.blue, model.settings.paper == .legal, compact: true) { model.settings.paper = .legal }
+                SectionTitle(title: "Color")
+                SegmentTrack(columns: 3) {
+                    Segment(title: "Color", isOn: s.colorMode == .color) { model.settings.colorMode = .color }
+                    Segment(title: "Gray", isOn: s.colorMode == .gray) { model.settings.colorMode = .gray }
+                    Segment(title: "B&W", isOn: s.colorMode == .blackAndWhite) { model.settings.colorMode = .blackAndWhite }
                 }
 
-                SectionTitle(title: "Clean Up", systemImage: "sparkles", color: Palette.orange)
-                TileRow {
-                    tile("Skip Blanks", "Drop empty backs", "eye.slash", Palette.orange, model.settings.skipBlank) { model.settings.skipBlank.toggle() }
-                    tile("Straighten", "Fix crooked pages", "level", Palette.amber, model.settings.deskew) { model.settings.deskew.toggle() }
-                    tile("OCR", "Searchable text", "text.viewfinder", Palette.green, model.settings.ocr) { model.settings.ocr.toggle() }
+                SectionTitle(title: "Resolution")
+                SegmentTrack(columns: 3) {
+                    Segment(title: "200", isOn: s.dpi == 200, help: "Faster scan") { model.settings.dpi = 200 }
+                    Segment(title: "300", isOn: s.dpi == 300, help: "A good default for documents") { model.settings.dpi = 300 }
+                    Segment(title: "600", isOn: s.dpi == 600, help: "Fine detail, larger files") { model.settings.dpi = 600 }
                 }
 
-                SectionTitle(title: "Save To", systemImage: "folder.fill", color: Palette.violet)
-                saveSection
+                SectionTitle(title: "Paper")
+                SegmentTrack(columns: 2) {
+                    Segment(title: "Letter", isOn: s.paper == .letter, help: "8.5 × 11 in") { model.settings.paper = .letter }
+                    Segment(title: "Legal", isOn: s.paper == .legal, help: "8.5 × 14 in") { model.settings.paper = .legal }
+                }
+
+                SectionTitle(title: "Clean up")
+                SegmentTrack(columns: 3) {
+                    Segment(title: "Skip blanks", isOn: s.skipBlank,
+                            help: "Drop blank pages, including empty backs") { model.settings.skipBlank.toggle() }
+                    Segment(title: "Straighten", isOn: s.deskew, help: "Straighten crooked pages") { model.settings.deskew.toggle() }
+                    Segment(title: "OCR", isOn: s.ocr, help: "Add a searchable text layer") { model.settings.ocr.toggle() }
+                }
+                if s.skipBlank {
+                    SegmentTrack(columns: 3) {
+                        ForEach(BlankLevel.allCases) { level in
+                            Segment(title: level.title, isOn: s.blankSensitivity == level, help: level.detail) {
+                                model.settings.blankSensitivity = level
+                            }
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+
+                SectionTitle(title: "Output")
+                output
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 16)
+            .animation(.snappy(duration: 0.2), value: s.source)
+            .animation(.snappy(duration: 0.2), value: s.skipBlank)
         }
         .scrollIndicators(.automatic)
         .disabled(model.isBusy)
@@ -66,103 +83,70 @@ struct SidebarView: View {
         .fileDialogMessage("Choose where to save your scans")
     }
 
-    /// App icon, name and tagline, like the Windows header.
-    private var header: some View {
-        HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("ScanDesk")
-                    .font(.system(size: 20, weight: .heavy))
-                    .foregroundStyle(LinearGradient(colors: Palette.header, startPoint: .leading, endPoint: .trailing))
-                Text("Feed it, scan it, file it")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.top, 4)
-        .padding(.bottom, 2)
-    }
+    private var s: AppSettings { model.settings }
 
-    private var scannerPicker: some View {
-        HStack(spacing: 8) {
-            Picker("Scanner", selection: deviceBinding) {
-                if model.scanner.scanners.isEmpty {
-                    Text(model.scanner.isSearching ? "Searching…" : "No scanner found").tag(String?.none)
-                }
-                ForEach(model.scanner.scanners) { s in
-                    Text("\(s.name) (\(s.connection))").tag(Optional(s.key))
-                }
-            }
-            .labelsHidden()
-            .controlSize(.large)
-            .disabled(model.scanner.scanners.isEmpty)
-
-            Button {
-                model.refreshScanners()
-            } label: {
-                if model.scanner.isSearching {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
-            .controlSize(.large)
-            .help("Look for scanners again")
-            .disabled(model.scanner.isSearching)
-        }
-    }
-
-    private var saveSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "folder.fill").foregroundStyle(Palette.violet)
-                Text(ScanModel.displayPath(URL(fileURLWithPath: model.settings.saveFolder)))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(model.settings.saveFolder)
-                Spacer(minLength: 0)
-            }
-            .font(.callout)
-
+    /// One-click presets, two per row. The preset that matches the current options is chosen.
+    private var presets: some View {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Button("Choose…", systemImage: "folder.badge.gearshape") { choosingFolder = true }
-                    .tint(Palette.violet)
-                Button("Show in Finder", systemImage: "arrow.up.forward.app") { model.revealSaveFolder() }
-                    .tint(Palette.indigo)
+                SectionTitle(title: "Presets")
+                Spacer()
+                Button("Save mine", systemImage: "square.and.arrow.down") { model.saveMyPreset() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 8)
+                    .help("Save the current settings as your own preset")
+            }
+            SegmentTrack(columns: 2) {
+                let matching = model.matchingPreset
+                ForEach(Preset.allCases) { preset in
+                    Segment(title: preset.title,
+                            subtitle: preset.profile(myPreset: s.myPreset)?.short ?? "Not set yet",
+                            isOn: matching == preset) { model.apply(preset) }
+                }
+            }
+        }
+    }
+
+    private var output: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Folder")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.muted)
+                .padding(.leading, 2)
+            TextField("Folder", text: $model.settings.saveFolder)
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.large)
+            HStack(spacing: 6) {
+                Button("Browse…", systemImage: "folder") { choosingFolder = true }
+                    .help("Choose where to save your scans")
+                Button("Open", systemImage: "arrow.up.forward.app") { model.revealSaveFolder() }
+                    .help("Open the folder in Finder")
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .padding(.bottom, 4)
 
-            HStack(spacing: 4) {
+            Text("File name")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.muted)
+                .padding(.leading, 2)
+            HStack(spacing: 6) {
                 TextField("File name", text: $model.fileName, prompt: Text("Scan date and time"))
+                    .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .controlSize(.large)
-                Text(".pdf").foregroundStyle(.secondary)
+                Text(".pdf").foregroundStyle(Palette.muted)
             }
             .help("Leave blank to name the file by date and time")
+            .padding(.bottom, 4)
 
-            TileRow {
-                tile("Auto-save", "When the feeder empties", "bolt.fill", Palette.blue, model.settings.autoSave, compact: true) {
-                    model.settings.autoSave.toggle()
-                }
-                tile("Open After", "Show the PDF", "doc.richtext", Palette.indigo, model.settings.openAfterSave, compact: true) {
-                    model.settings.openAfterSave.toggle()
-                }
+            SegmentTrack(columns: 2) {
+                Segment(title: "Auto save", isOn: s.autoSave,
+                        help: "Save the PDF automatically as soon as the feeder is empty") { model.settings.autoSave.toggle() }
+                Segment(title: "Open after", isOn: s.openAfterSave,
+                        help: "Open the PDF after saving it") { model.settings.openAfterSave.toggle() }
             }
         }
-    }
-
-    private func tile(_ title: String, _ subtitle: String, _ icon: String, _ accent: Color, _ isOn: Bool,
-                      compact: Bool = false, action: @escaping () -> Void) -> some View {
-        OptionTile(title: title, subtitle: subtitle, systemImage: icon, accent: accent, isOn: isOn, compact: compact, action: action)
-    }
-
-    private var deviceBinding: Binding<String?> {
-        Binding(get: { model.selectedScanner?.key }, set: { model.settings.deviceKey = $0 })
     }
 }

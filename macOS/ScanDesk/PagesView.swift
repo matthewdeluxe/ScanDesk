@@ -1,54 +1,44 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The page grid. This is the content layer, so it stays solid (no glass) for legibility;
-/// glass is reserved for the controls that float above it. Behind it is a soft version of the
-/// Windows header gradient, which also shows through the glass sidebar and toolbar.
+/// The page area, like the Windows version's Pages panel: a white card on the gray window, with
+/// the page tools along its top and the pages below. This is the content layer, so it stays solid
+/// (no glass); glass is reserved for the toolbar, sidebar and bottom buttons that float above it.
 struct PagesView: View {
     @Bindable var model: ScanModel
+    let addFiles: () -> Void
     @State private var anchor: ScannedPage.ID?
     @State private var dropTargeted = false
 
-    private let columns = [GridItem(.adaptive(minimum: 170, maximum: 220), spacing: 20)]
+    private let columns = [GridItem(.adaptive(minimum: 170, maximum: 200), spacing: 12)]
 
     var body: some View {
-        Group {
-            if model.pages.isEmpty {
-                emptyState
-            } else {
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: 24) {
-                        ForEach(Array(model.pages.enumerated()), id: \.element.id) { index, page in
-                            PageTile(page: page, number: index + 1, isSelected: model.selection.contains(page.id))
-                                .onTapGesture { select(page.id) }
-                                .contextMenu { contextMenu(for: page.id) }
-                                .draggable(page.id.uuidString) {
-                                    Image(decorative: page.thumbnail, scale: 3).clipShape(.rect(cornerRadius: 6))
-                                }
-                                .dropDestination(for: String.self) { items, _ in
-                                    guard let s = items.first, let id = UUID(uuidString: s) else { return false }
-                                    withAnimation(.snappy) { model.move(pageID: id, before: page.id) }
-                                    return true
-                                }
-                        }
-                    }
-                    .padding(24)
-                    .animation(.snappy, value: model.pages)
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            Group {
+                if model.pages.isEmpty {
+                    emptyState
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    grid
                 }
-                .contentShape(.rect)
-                .onTapGesture { model.selection.removeAll() }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Palette.card, in: .rect(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(dropTargeted ? AnyShapeStyle(.tint) : AnyShapeStyle(Palette.line),
+                              style: dropTargeted ? StrokeStyle(lineWidth: 2, dash: [8, 5]) : StrokeStyle(lineWidth: 1))
+                .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+        .padding(.bottom, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { Backdrop() }
-        .overlay {
-            if dropTargeted {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
-                    .padding(12)
-                    .allowsHitTesting(false)
-            }
-        }
         .dropDestination(for: URL.self) { urls, _ in
             Task { await model.importFiles(urls) }
             return !urls.isEmpty
@@ -61,22 +51,96 @@ struct PagesView: View {
         .onDeleteCommand { model.deleteSelection() }
     }
 
+    /// "Pages" and the page tools, with the same names as the Windows buttons.
+    private var header: some View {
+        HStack(alignment: .center, spacing: 16) {
+            Text("Pages")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.muted)
+            Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                tools(labels: true)
+                tools(labels: false)
+            }
+        }
+    }
+
+    private func tools(labels: Bool) -> some View {
+        HStack(spacing: 6) {
+            Button("Add files", systemImage: "plus") { addFiles() }
+                .help("Add images or PDF pages. You can also drop files on the window.")
+                .disabled(model.isBusy)
+            Button("Earlier", systemImage: "chevron.left") { model.moveSelection(by: -1) }
+                .help("Move page earlier")
+                .disabled(!model.canMoveSelection)
+            Button("Later", systemImage: "chevron.right") { model.moveSelection(by: 1) }
+                .help("Move page later")
+                .disabled(!model.canMoveSelection)
+            Button("Rotate ⟲", systemImage: "rotate.left") { model.rotateSelection(clockwise: false) }
+                .help("Rotate the selected pages left")
+                .disabled(!model.canEditSelection)
+            Button("Rotate ⟳", systemImage: "rotate.right") { model.rotateSelection(clockwise: true) }
+                .help("Rotate the selected pages right")
+                .disabled(!model.canEditSelection)
+            Button("Delete page", systemImage: "trash", role: .destructive) { model.deleteSelection() }
+                .foregroundStyle(Palette.rose)
+                .help("Delete the selected pages")
+                .disabled(!model.canEditSelection)
+        }
+        .labelStyle(AdaptiveLabelStyle(showTitle: labels))
+        .buttonStyle(.bordered)
+        .fixedSize()
+    }
+
+    private var grid: some View {
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(Array(model.pages.enumerated()), id: \.element.id) { index, page in
+                    PageTile(page: page, number: index + 1, isSelected: model.selection.contains(page.id))
+                        .onTapGesture { select(page.id) }
+                        .contextMenu { contextMenu(for: page.id) }
+                        .draggable(page.id.uuidString) {
+                            Image(decorative: page.thumbnail, scale: 3).clipShape(.rect(cornerRadius: 6))
+                        }
+                        .dropDestination(for: String.self) { items, _ in
+                            guard let s = items.first, let id = UUID(uuidString: s) else { return false }
+                            withAnimation(.snappy) { model.move(pageID: id, before: page.id) }
+                            return true
+                        }
+                }
+            }
+            .padding(.vertical, 4)
+            .animation(.snappy, value: model.pages)
+        }
+        .contentShape(.rect)
+        .onTapGesture { model.selection.removeAll() }
+    }
+
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "doc.viewfinder.fill")
-                .font(.system(size: 72, weight: .light))
-                .foregroundStyle(LinearGradient(colors: Palette.header, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .symbolEffect(.pulse, options: .repeat(2))
+        VStack(spacing: 0) {
+            Image(systemName: "doc.viewfinder")
+                .font(.system(size: 42, weight: .light))
+                .foregroundStyle(Palette.placeholder)
                 .accessibilityHidden(true)
-            Text("Put your pages face-up in the document feeder")
-                .font(.title2.weight(.bold))
-            Text("then press the green SCAN button. Scan again to add more pages to the same PDF.\nYou can also drop images or PDFs here, or use File ▸ Import from iPhone.")
-                .font(.body)
-                .foregroundStyle(.secondary)
+            Text(model.settings.source == .flatbed
+                 ? "Place one page face-down on the scanner glass"
+                 : "Put your pages face-up in the document feeder")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+                .padding(.top, 12)
+                .padding(.bottom, 4)
+            Text("then press Scan. Scan again to add more pages to the same PDF.")
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.muted)
+            Text("You can also drop images or PDFs here, or use File ▸ Import from iPhone.")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.muted)
+                .padding(.top, 8)
         }
         .multilineTextAlignment(.center)
-        .padding(40)
-        .frame(maxWidth: 560)
+        .padding(24)
+        .frame(maxWidth: 520)
+        .allowsHitTesting(false)
     }
 
     /// Right-clicking a page outside the selection acts on just that page, like Finder.
@@ -122,34 +186,31 @@ private struct PageTile: View {
     @State private var hovering = false
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Image(decorative: page.thumbnail, scale: 1)
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 220)
-                .background(.white)
-                .clipShape(.rect(cornerRadius: 6))
-                .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+                .padding(4)
+                .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
+                .background(.white, in: .rect(cornerRadius: 6))
 
             Text("Page \(number)")
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(isSelected ? AnyShapeStyle(Palette.violet) : AnyShapeStyle(.primary))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Palette.ink)
         }
-        // White card like the Windows page list; violet when selected.
-        .padding(10)
+        // Light gray card like the Windows page list; blue outline when selected.
+        .padding(6)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(isSelected ? AnyShapeStyle(Palette.violet.opacity(0.14)) : AnyShapeStyle(.background))
-                .shadow(color: .black.opacity(hovering ? 0.16 : 0.08), radius: hovering ? 10 : 6, y: hovering ? 4 : 2)
+            RoundedRectangle(cornerRadius: 6)
+                .fill(isSelected ? Palette.pageTileSelected : hovering ? Palette.pageTileHover : Palette.pageTile)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(isSelected ? Palette.violet : .clear, lineWidth: 3)
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(isSelected ? Palette.blue : .clear, lineWidth: 2)
         }
-        .scaleEffect(hovering ? 1.015 : 1)
         .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
+        .animation(.easeOut(duration: 0.12), value: hovering)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Page \(number)")
@@ -157,20 +218,24 @@ private struct PageTile: View {
     }
 }
 
-/// The Windows header gradient as a soft wash at the top of the page area, extended under the
-/// sidebar so the glass picks up its color. Pages sit on solid white cards above it.
-private struct Backdrop: View {
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            (scheme == .dark ? Color(white: 0.11) : Color(hex: 0xEEF2FA))
-            LinearGradient(colors: Palette.header, startPoint: .leading, endPoint: .trailing)
-                .opacity(scheme == .dark ? 0.45 : 0.38)
-                .frame(height: 320)
-                .mask(LinearGradient(colors: [.black, .black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
+/// Shows the icon only, or the icon and title, so the page tools fit narrow windows.
+private struct AdaptiveLabelStyle: LabelStyle {
+    let showTitle: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if showTitle {
+            Label(configuration)
+        } else {
+            Label(configuration).labelStyle(.iconOnly)
         }
-        .ignoresSafeArea()
-        .backgroundExtensionEffect()
+    }
+}
+
+/// The plain gray window behind the page card, like the Windows version's frame. It extends
+/// under the sidebar, so the glass sidebar shows the same neutral gray.
+private struct Backdrop: View {
+    var body: some View {
+        Palette.bg
+            .ignoresSafeArea()
+            .backgroundExtensionEffect()
     }
 }

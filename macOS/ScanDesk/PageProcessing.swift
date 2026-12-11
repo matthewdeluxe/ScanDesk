@@ -58,9 +58,10 @@ nonisolated enum PageProcessor {
     // MARK: Scanned pages
 
     /// Cleans up one page from the scanner. Returns nil if the page is blank and should be skipped.
-    static func processScannedPage(at url: URL, workFolder: URL, skipBlank: Bool, deskew: Bool, dpi: Int) -> Processed? {
+    static func processScannedPage(at url: URL, workFolder: URL, skipBlank: Bool, blankLevel: BlankLevel,
+                                   deskew: Bool, dpi: Int) -> Processed? {
         guard var image = load(url) else { return nil }
-        if skipBlank && isBlank(image) {
+        if skipBlank && isBlank(image, level: blankLevel) {
             try? FileManager.default.removeItem(at: url)
             return nil
         }
@@ -81,7 +82,7 @@ nonisolated enum PageProcessor {
 
     /// A page counts as blank if almost no pixels are dark, ignoring a margin where
     /// scanner shadows and punch holes show up. Same idea as NAPS2's blank page detection.
-    static func isBlank(_ image: CGImage) -> Bool {
+    static func isBlank(_ image: CGImage, level: BlankLevel = .normal) -> Bool {
         let w = 400
         let h = max(1, Int(Double(image.height) * Double(w) / Double(image.width)))
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
@@ -99,7 +100,7 @@ nonisolated enum PageProcessor {
             }
         }
         guard total > 0 else { return false }
-        return Double(dark) / Double(total) < 0.0005
+        return Double(dark) / Double(total) < level.maxDarkShare
     }
 
     /// Estimates how crooked the page is (projection-profile method): at the right angle, the dark
