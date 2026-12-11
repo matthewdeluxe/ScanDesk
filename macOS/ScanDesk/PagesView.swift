@@ -64,6 +64,7 @@ struct PagesView: View {
             Button("Add files", systemImage: "plus") { addFiles() }
                 .help("Add images or PDF pages. You can also drop files on the window.")
                 .disabled(model.isBusy)
+                .tint(Palette.ink)   // dark text, like the sidebar and the Windows buttons
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -77,6 +78,7 @@ struct PagesView: View {
             toolButtons.labelStyle(.titleAndIcon)
             toolButtons.labelStyle(.iconOnly)
         }
+        .tint(Palette.ink)   // dark text, like the Windows ToolButtons; Delete page stays red
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
