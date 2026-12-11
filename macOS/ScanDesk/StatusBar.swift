@@ -1,102 +1,104 @@
 import SwiftUI
 
-/// Floating controls at the bottom of the window: the status line and the big SCAN / Save PDF /
-/// Clear buttons from the Windows version, as tinted Liquid Glass. They sit above the page grid,
-/// which scrolls underneath them, and share one glass container so Scan and Stop morph into each other.
+/// Floating controls at the bottom of the window, like the Windows command bar: the blue Scan
+/// button, plain Save PDF and Clear buttons, then a line with what the scan will be and the status.
+/// They float above the page area as Liquid Glass and share one glass container, so Scan and
+/// Stop morph into each other.
 struct BottomBar: View {
     let model: ScanModel
     let clear: () -> Void
     @Namespace private var glass
 
     var body: some View {
-        GlassEffectContainer(spacing: 12) {
-            VStack(spacing: 10) {
-                status
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
                 actions
+                Spacer(minLength: 12)
+                status
             }
         }
-        .frame(maxWidth: 820)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 16)
+        .controlSize(.large)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
         .animation(.smooth, value: model.isScanning)
         .animation(.smooth, value: model.lastPDF)
     }
 
+    private var actions: some View {
+        HStack(spacing: 8) {
+            Group {
+                if model.isScanning {
+                    Button("Stop") { model.stop() }
+                        .tint(Palette.rose)
+                        .help("Cancel the current scan")
+                } else {
+                    Button("Scan") { Task { await model.scan() } }
+                        .tint(Palette.blue)
+                        .disabled(model.isBusy || model.selectedScanner == nil)
+                        .help(model.settings.source == .feeder
+                              ? "Scans every page in the document feeder with the settings shown"
+                              : "Scans the page on the glass with the settings shown")
+                }
+            }
+            .fontWeight(.semibold)
+            .buttonStyle(.glassProminent)
+            .glassEffectID("scan", in: glass)
+
+            Button("Save PDF") { Task { await model.save() } }
+                .buttonStyle(.glass)
+                .help("Make the PDF")
+                .disabled(model.pages.isEmpty || model.isBusy)
+                .glassEffectID("save", in: glass)
+
+            Button("Clear") { clear() }
+                .buttonStyle(.glass)
+                .help("Start over")
+                .disabled(model.pages.isEmpty || model.isBusy)
+                .glassEffectID("clear", in: glass)
+        }
+    }
+
     private var status: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             HStack(spacing: 10) {
+                Text(model.settings.currentProfile.summary)
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Divider().frame(height: 14)
                 Circle()
                     .fill(statusColor)
-                    .frame(width: 10, height: 10)
-                    .shadow(color: statusColor.opacity(0.6), radius: 3)
+                    .frame(width: 8, height: 8)
                     .accessibilityHidden(true)
                 Text(model.status.text)
-                    .font(.callout)
-                    .lineLimit(2)
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
                     .truncationMode(.middle)
+                    .help(model.status.text)
                     .contentTransition(.opacity)
                     .animation(.default, value: model.status)
+                    .layoutPriority(1)
                 if model.status.kind == .busy {
                     if let p = model.progress {
-                        ProgressView(value: p).frame(width: 140).tint(Palette.violet)
+                        ProgressView(value: p).frame(width: 120).tint(Palette.blue)
                     } else {
                         ProgressView().controlSize(.small)
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
+            .font(.system(size: 12))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
             .glassEffect(.regular, in: .capsule)
 
             if model.lastPDF != nil && !model.isBusy {
-                Button {
-                    model.openLastPDF()
-                } label: {
-                    Label("Open Last PDF", systemImage: "doc.richtext")
-                        .padding(.vertical, 3)
-                }
-                .buttonStyle(.glass)
-                .tint(Palette.blue)
-                .help("Open the PDF you just saved")
-                .glassEffectID("open", in: glass)
+                Button("Open last PDF", systemImage: "doc.richtext") { model.openLastPDF() }
+                    .buttonStyle(.glass)
+                    .help("Open the PDF you just saved")
+                    .glassEffectID("open", in: glass)
             }
         }
         .accessibilityElement(children: .contain)
-    }
-
-    private var actions: some View {
-        HStack(spacing: 12) {
-            Group {
-                if model.isScanning {
-                    BigActionButton(title: "STOP", subtitle: "Stop after this page", systemImage: "stop.fill",
-                                    colors: Palette.stop, prominent: true) { model.stop() }
-                } else {
-                    BigActionButton(title: "SCAN", subtitle: model.settings.source == .feeder
-                                        ? "Scan everything in the feeder" : "Scan the page on the glass",
-                                    systemImage: "scanner.fill", colors: Palette.scan, prominent: true) {
-                        Task { await model.scan() }
-                    }
-                    .disabled(model.isBusy || model.selectedScanner == nil)
-                }
-            }
-            .glassEffectID("scan", in: glass)
-            .layoutPriority(1.6)
-
-            BigActionButton(title: "Save PDF", subtitle: model.pages.isEmpty ? "Make the PDF" : "\(model.pages.count) page\(model.pages.count == 1 ? "" : "s")",
-                            systemImage: "square.and.arrow.down.fill", colors: Palette.save) {
-                Task { await model.save() }
-            }
-            .disabled(model.pages.isEmpty || model.isBusy)
-            .glassEffectID("save", in: glass)
-            .layoutPriority(1.2)
-
-            BigActionButton(title: "Clear", subtitle: "Start over", systemImage: "trash.fill", colors: Palette.clear) {
-                clear()
-            }
-            .disabled(model.pages.isEmpty || model.isBusy)
-            .glassEffectID("clear", in: glass)
-            .frame(maxWidth: 200)
-        }
     }
 
     private var statusColor: Color {

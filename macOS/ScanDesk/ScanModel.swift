@@ -132,7 +132,8 @@ final class ScanModel {
         pageChain = Task {
             await previous?.value
             let processed = await Task.detached(priority: .userInitiated) {
-                PageProcessor.processScannedPage(at: url, workFolder: work, skipBlank: s.skipBlank, deskew: s.deskew, dpi: s.dpi)
+                PageProcessor.processScannedPage(at: url, workFolder: work, skipBlank: s.skipBlank,
+                                                blankLevel: s.blankSensitivity, deskew: s.deskew, dpi: s.dpi)
             }.value
             if let processed {
                 pages.append(ScannedPage(url: processed.url, thumbnail: processed.thumbnail))
@@ -200,7 +201,7 @@ final class ScanModel {
         }
         let folderPath = settings.saveFolder.trimmingCharacters(in: .whitespaces)
         guard !folderPath.isEmpty else {
-            setStatus("Choose a folder to save into (Choose…).", .error)
+            setStatus("Choose a folder to save into (Browse…).", .error)
             return
         }
         let folder = URL(fileURLWithPath: (folderPath as NSString).expandingTildeInPath, isDirectory: true)
@@ -246,6 +247,22 @@ final class ScanModel {
             progress = nil
             setStatus("Couldn't save the PDF: \(error.localizedDescription)", .error)
         }
+    }
+
+    // MARK: Presets
+
+    func apply(_ preset: Preset) {
+        guard let p = preset.profile(myPreset: settings.myPreset) else {
+            setStatus("No preset saved yet — pick your settings, then press \"Save mine\".", .ready)
+            return
+        }
+        settings.currentProfile = p
+        setStatus("Preset \"\(preset.title)\" selected: \(p.summary)", .ready)
+    }
+
+    func saveMyPreset() {
+        settings.myPreset = settings.currentProfile
+        setStatus("Saved as My Preset: \(settings.currentProfile.summary)", .success)
     }
 
     func openLastPDF() {
