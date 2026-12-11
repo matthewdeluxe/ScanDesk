@@ -17,6 +17,8 @@ struct ContentView: View {
         }
         .tint(Palette.blue)   // the Windows version's selection and focus color (system blue)
         .navigationTitle("ScanDesk")
+        // Let the gray window show through the title bar instead of a white strip.
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationSubtitle(subtitle)
         .confirmationDialog("Remove all \(model.pages.count) scanned pages without saving?",
                             isPresented: $confirmingClear) {
