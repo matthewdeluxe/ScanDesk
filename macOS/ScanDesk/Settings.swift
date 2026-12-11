@@ -55,7 +55,7 @@ enum BlankLevel: String, CaseIterable, Identifiable, Codable {
     /// Largest share of dark pixels a page can have and still count as blank. Normal is the value
     /// the Mac app has always used; Gentle and Strict scale it the way Windows scales its coverage
     /// setting (8, 15 and 25).
-    var maxDarkShare: Double {
+    nonisolated var maxDarkShare: Double {
         switch self {
         case .gentle: 0.0005 * 8 / 15
         case .normal: 0.0005
