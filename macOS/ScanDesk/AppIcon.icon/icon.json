@@ -1,0 +1,63 @@
+{
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.90196,0.90196,0.92549,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "6-LightBar.svg",
+          "name": "Light bar"
+        },
+        {
+          "glass": false,
+          "image-name": "5-Details.svg",
+          "name": "Details"
+        },
+        {
+          "image-name": "4-Scanner.svg",
+          "name": "Scanner"
+        }
+      ],
+      "name": "Scanner",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "3-Beam.svg",
+          "name": "Beam"
+        },
+        {
+          "glass": false,
+          "image-name": "2-Text.svg",
+          "name": "Text"
+        },
+        {
+          "image-name": "1-Page.svg",
+          "name": "Page"
+        }
+      ],
+      "name": "Page",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
