@@ -353,7 +353,7 @@ public partial class MainWindow : Window
         if (choices.Count == 0)
             SetStatus("No scanner found. Check that the scanner is on and connected, then press Refresh.", error: true);
         else if (choices.Any(c => c.Alternate != null))
-            SetStatus($"Ready — {choices.Count} scanner(s). Press TWAIN if WIA does not scan.");
+            SetStatus($"Ready — {choices.Count} scanner(s). If WIA doesn't scan, tick Use TWAIN driver.");
         else
             SetStatus($"Ready — {choices.Count} scanner(s). Load the page and press Scan.");
     }
@@ -577,7 +577,7 @@ public partial class MainWindow : Window
             return "Paper jam! Clear the feeder, then scan the remaining pages.";
         if (name.Contains("DeviceBusy") || ex.Message.Contains("busy", StringComparison.OrdinalIgnoreCase))
             return "The scanner is busy (printing or in use). Wait a moment and try again.";
-        return $"Scan problem: {ex.Message}  (Tip: try the other connection — WIA or TWAIN — in the scanner list.)";
+        return $"Scan problem: {ex.Message}  (Tip: try the other connection — tick or untick Use TWAIN driver under the scanner.)";
     }
 
     // ---------------------------------------------------------------- saving

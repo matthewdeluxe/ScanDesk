@@ -422,7 +422,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Green}" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusText" Margin="8,0" FontSize="12" Foreground="{StaticResource Ink}"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="280" Text="Ready"/>
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="440" Text="Ready"/>
                     <Button x:Name="OpenLastBtn" Style="{StaticResource PillButton}" Visibility="Collapsed"
                             local:Ui.Icon="&#xE8E5;" Click="OpenLast_Click">Open last PDF</Button>
                     <ProgressBar x:Name="Progress" Width="160" Height="6" Margin="8,0,0,0" Visibility="Collapsed"
