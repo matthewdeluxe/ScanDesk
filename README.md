@@ -18,7 +18,7 @@ Both follow the same flow and have the same options: feeder or flatbed, one- or 
 
 ## Download
 
-Get the latest ready-to-run build from the [Releases page](https://github.com/matthewdeluxe/ScanDesk/releases/latest). Unzip it anywhere and run `ScanDesk.exe`. Nothing else needs to be installed, because .NET and the OCR engine are included.
+Get the latest ready-to-run build, currently **2.0**, from the [Releases page](https://github.com/matthewdeluxe/ScanDesk/releases/latest). Unzip it anywhere and run `ScanDesk.exe`. Nothing else needs to be installed, because .NET and the OCR engine are included.
 
 - Install your scanner's own driver first (for a Canon printer/scanner, Canon's "MF Driver" package).
 - The app isn't code-signed, so the first time you run it Windows may show **"Windows protected your PC"**. Click **More info → Run anyway**.
@@ -37,12 +37,12 @@ Get the latest ready-to-run build from the [Releases page](https://github.com/ma
 
 - **Opens at 1380 × 900**, centered on the screen. The smallest window size is 1000 × 640.
 - **Quick presets:** one click sets everything: *Letters & Mail*, *Color Documents*, *Receipts*, *Legal Papers*, *Photos*, plus **My Preset** (choose your options and press **Save mine**). The preset that matches the current settings lights up.
-- The **SCAN** button shows exactly what you'll get, for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"* or *"Flatbed · Color · 300 dpi · Letter · OCR"*.
-- Big, colorful tiles and buttons throughout
+- The line beside **Scan** shows exactly what you'll get, for example *"Two-sided · Black & White · 300 dpi · Letter · OCR"* or *"Flatbed · Color · 300 dpi · Letter · OCR"*.
+- Options sit in a compact column of segmented controls, in the style of VueScan on the Mac. The choice you pick turns white. **Scan** is the blue button; Save PDF and Clear are plain buttons along the bottom
 - **Review pages before saving:** rotate, drag thumbnails into a new order (or use Earlier / Later), and delete pages. **Add files**, or drop images and PDFs onto the window, to bring in pages that did not come from the scanner. Double-click a page, or press **View large**, to see it full-size. Use ← / → to page through and Esc to close.
 - After saving, a **"Saved!"** banner shows the file name with **Open PDF** and **Open Folder** buttons (Open Folder highlights the new file in File Explorer)
 - Asks before clearing pages or closing with unsaved pages
-- **Fits any window size:** on large screens the whole interface scales up (to 135%) when the window is bigger than about 1560 × 1180. In smaller windows, presets, buttons and toolbars rearrange onto extra rows instead of being cut off, and the window scrolls if it's too short to show everything. At 1380 × 900 the settings column can scroll.
+- **Fits any window size:** on large screens the whole interface scales up (to 135%) when the window is bigger than about 1560 × 1180. Page tools wrap onto extra rows, the saved-file buttons move under the message when the preview is narrow, and the window scrolls if it's too short to show everything. At 1380 × 900 the options column can scroll.
 
 **Behind the scenes**
 
