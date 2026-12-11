@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5F5F7"/><stop offset="1" stop-color="#D2D2D7"/></linearGradient>
+ <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48484A"/><stop offset="1" stop-color="#2C2C2E"/></linearGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#007AFF" stop-opacity="0"/><stop offset="1" stop-color="#007AFF" stop-opacity="0.45"/></linearGradient>
+ <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1D1D1F" flood-opacity="0.25"/></filter>
+</defs>
+<rect x="12.00" y="12.00" width="1000.00" height="1000.00" rx="182.04" fill="url(#bg)" />
+<rect x="266.85" y="96.95" width="490.29" height="582.52" rx="26.70" fill="#FFFFFF" filter="url(#sh)"/>
+<g stroke-linecap="round" stroke-width="72.82">
+<line x1="351.81" y1="242.58" x2="570.25" y2="242.58" stroke="#3A3A3C"/>
+<line x1="351.81" y1="388.21" x2="630.93" y2="388.21" stroke="#3A3A3C"/>
+</g>
+<rect x="72.68" y="618.80" width="878.64" height="303.40" rx="72.82" fill="url(#body)" filter="url(#sh)"/>
+<circle cx="812.97" cy="800.83" r="41.26" fill="#34C759"/>
+<rect x="121.22" y="599.38" width="781.55" height="53.40" rx="26.70" fill="#007AFF" />
+</svg>
