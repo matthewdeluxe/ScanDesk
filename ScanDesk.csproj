@@ -12,7 +12,7 @@
     <Product>ScanDesk</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\ScanDesk.ico</ApplicationIcon>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <Description>Scan documents from a WIA or TWAIN scanner to searchable PDFs.</Description>
     <!-- Keep publish output small: ship English resources only. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

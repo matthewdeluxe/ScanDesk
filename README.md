@@ -19,7 +19,7 @@ Both follow the same flow and have the same options: feeder or flatbed, one- or 
 
 ## Download
 
-Get the latest ready-to-run build, currently **2.0**, from the [Releases page](https://github.com/matthewdeluxe/ScanDesk/releases/latest). Unzip it anywhere and run `ScanDesk.exe`. Nothing else needs to be installed, because .NET and the OCR engine are included.
+Get the latest ready-to-run build, currently **2.0.1**, from the [Releases page](https://github.com/matthewdeluxe/ScanDesk/releases/latest). Unzip it anywhere and run `ScanDesk.exe`. Nothing else needs to be installed, because .NET and the OCR engine are included.
 
 - Install your scanner's own driver first (for a Canon printer/scanner, Canon's "MF Driver" package).
 - The app isn't code-signed, so the first time you run it Windows may show **"Windows protected your PC"**. Click **More info → Run anyway**.
