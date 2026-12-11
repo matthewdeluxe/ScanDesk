@@ -1,4 +1,12 @@
-# ScanDesk
+<p align="center">
+  <img src="docs/images/scandesk-icon.png" alt="ScanDesk app icon" width="128">
+</p>
+
+<h1 align="center">ScanDesk</h1>
+
+<p align="center">
+  <img src="docs/images/windows-pages.png" alt="ScanDesk for Windows with two pages ready to save as a PDF" width="820">
+</p>
 
 A small desktop app for scanning paper documents to PDF. Pick a scanner, scan one or more pages, review them, and save a single PDF with a searchable text layer (OCR).
 
@@ -16,6 +24,16 @@ There are two versions:
 Both follow the same flow and have the same options: feeder or flatbed, one- or two-sided, color mode, resolution, paper size, skip blank pages, straighten, OCR, save folder, file name, auto-save and open after saving. Either app can add images or PDFs to the page list. The Windows version also has a Preset dropdown and a choice of how aggressively blank pages are skipped.
 
 # Windows
+
+## Screenshots
+
+These are real screenshots of ScanDesk 2.1 for Windows. The pages shown are made-up samples, not real documents.
+
+| Ready to scan | Pages added | View large |
+| --- | --- | --- |
+| [![The ScanDesk window before scanning, with the Source, Quality, Clean up and Output options on the left](docs/images/windows-main-window.png)](docs/images/windows-main-window.png) | [![Two sample pages in the page list, ready to save](docs/images/windows-pages.png)](docs/images/windows-pages.png) | [![A sample page shown full-size with Previous, Next and Close](docs/images/windows-view-large.png)](docs/images/windows-view-large.png) |
+
+Click a picture to see it full-size.
 
 ## Download
 
@@ -88,6 +106,8 @@ dotnet publish -c Release -r win-x64 --self-contained -o publish
 | `tessdata/` | Tesseract English language data (`eng.traineddata`) |
 
 # macOS
+
+There are no screenshots of the Mac app yet, because they need to be taken on a Mac.
 
 A native SwiftUI app in [`macOS/`](macOS). It keeps the Windows version's look (its colors, big tiles and big buttons) and builds it on Apple's Liquid Glass design for macOS 26:
 
